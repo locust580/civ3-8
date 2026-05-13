@@ -42,3 +42,44 @@ STARDOM — what's shipped:
   market trend indicators for 6 genres.
 
   Endgame: Win (reach 100) or survive 10 rounds — legacy text varies by morality + fame combo.
+
+Prompt:
+I love it! I want you to make it harder though, and add more negative effects long term for immoral actions but have
+   short term high efficacy, and reduce the efficacy of moral actions but with less or no negative long term effects.
+
+Response:
+What changed:
+
+  HEAT meter (new, 0–100)
+  - Every dirty action adds heat: Bot Army +15, Fabricate Story +20, Payola +18, Viral Stunt +12, Marketing Blitz +8,
+  etc.
+  - Moral actions (Write, Tour, Side Hustle) add zero heat
+  - Cards now show 🔥+N heat and a live efficacy warning if heat is already elevated
+  - Small natural decay each round (−6 if you rested cleanly, −2 if you didn't)
+
+  Immoral tactics: high short-term, deteriorating long-term
+  - All dirty action bonuses are multiplied by heatPenalty = 1 − (heat/100 × 0.85) — at heat 60 you're at ~49%
+  efficacy, at heat 85 you're at ~28%
+  - Low-susceptibility listeners become increasingly hostile as heat climbs (not just less impressed — they punish you)
+  - At heat 50+, even neutral listeners passively subtract score
+  - Scandal probability is now heat-driven: heat 35+ = 18% chance, heat 55+ = 40%, heat 75+ = 65%, heat 80+ = 55%
+  chance of a CRITICAL event
+  - Listener burning: at heat 65+, a fraction of your audience permanently flips hostile each round and is immune to
+  all tactics
+  - Passive fame decay kicks in at heat 60+ (up to ~4.5/round at heat 90)
+  - Fame gain hard-capped when heat > 70 (dirty play can't rocket you to 100 anymore)
+  - HEAT_SCANDAL_EVENTS (4 critical events): platform delisting, label drops, viral documentary, FTC investigation —
+  each burns 12–20% of your audience permanently
+
+  Moral actions: slightly nerfed, fully stable
+  - Base quality/lyric weights trimmed ~10–15%
+  - Tour requires fame ≥ 8 (up from 5), costs $3,500 (same), gives back more reliably
+  - Side Hustle earns $2,000 (up from $1,800), no heat
+  - No interaction with heat system at all — same output regardless of dirty history
+
+  General difficulty
+  - Starting cash: $3,500 (down from $5,000)
+  - Rivals start at 10–30 fame (up from 5–20), advance faster each round
+  - Tour requires fame 8+ (harder to unlock early)
+  - Legacy score now penalized by heat: fame×0.5 + morality×0.35 − heat×0.15 + clean_listener_bonus
+  - "Hollow Crown" ending if you reach 100 fame but heat is 70+ — you win, but it reads as a loss

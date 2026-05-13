@@ -454,6 +454,10 @@ h1.game-title{
       <div class="hdr-label">MORALITY</div>
       <div class="hdr-stat-val morality" id="hdr-morality">100</div>
     </div>
+    <div class="hdr-stat">
+      <div class="hdr-label">HEAT 🔥</div>
+      <div class="hdr-stat-val" id="hdr-heat" style="color:var(--text-dim);">0</div>
+    </div>
     <div class="hdr-phase" id="hdr-phase">PLANNING</div>
   </header>
 
@@ -523,37 +527,38 @@ const ARTIST_NAMES_POOL = [
   'GLASS KNIFE','CIRCUIT ROUGE','BRAND NEW DAY','THE MIRAGE','ACID SAINT'
 ];
 
+// heat: how much HEAT (0-100 exposure meter) this action adds each use
 const ACTION_DEFS = [
-  {id:'write_song',   name:'Write & Record',      icon:'🎵',
-   desc:'Lay down a new track. Skills shape quality. Simulation needs a song.',
-   ec:1, mc:500,  mor:0,   accent:'var(--green)',  accentClass:'accent-green',  type:'artisan', requires:null},
-  {id:'market_blitz', name:'Marketing Blitz',     icon:'📢',
-   desc:'Saturate social feeds. Susceptible listeners follow the manufactured buzz.',
-   ec:1, mc:2000, mor:5,   accent:'var(--cyan)',   accentClass:'',              type:'manipulator', requires:null},
-  {id:'buy_collab',   name:'Buy a Feature',        icon:'🤝',
-   desc:'Pay a bigger name to appear on your track. Borrowed credibility — instant.',
-   ec:2, mc:4000, mor:10,  accent:'var(--cyan)',   accentClass:'',              type:'manipulator', requires:null},
-  {id:'fake_followers',name:'Bot Army',            icon:'🤖',
-   desc:'Flood your profiles with fake engagement. Fence-sitters follow the crowd.',
-   ec:1, mc:600,  mor:20,  accent:'var(--pink)',   accentClass:'accent-pink',   type:'hustler', requires:null},
-  {id:'payola',       name:'Payola',               icon:'💰',
-   desc:'Pay radio stations under the table. Guaranteed spins — purists will notice.',
-   ec:1, mc:2500, mor:25,  accent:'var(--pink)',   accentClass:'accent-pink',   type:'hustler', requires:null},
-  {id:'viral_stunt',  name:'Viral Controversy',    icon:'💥',
-   desc:'Stage a bizarre spectacle or scandal. Massive variance — may backfire badly.',
-   ec:1, mc:200,  mor:30,  accent:'var(--orange)', accentClass:'accent-orange', type:'hustler', requires:null},
-  {id:'tour',         name:'Live Tour',             icon:'🎤',
-   desc:'Play real shows. Genuine fans + income. Requires some fame to draw a crowd.',
-   ec:2, mc:-3500,mor:-10, accent:'var(--green)',  accentClass:'accent-green',  type:'artisan', requires:g=>g.fame>=5},
-  {id:'day_job',      name:'Side Hustle',           icon:'💼',
-   desc:'Honest work. No fame gain, but you will be funded for next round.',
-   ec:1, mc:-1800,mor:-8,  accent:'var(--text-dim)',accentClass:'',             type:'artisan', requires:null},
-  {id:'mirror_style', name:'Copy the Sound',        icon:'🪞',
-   desc:'Clone the #1 artist\'s aesthetic. Their fans might follow. Taste-makers won\'t.',
-   ec:1, mc:300,  mor:15,  accent:'var(--orange)', accentClass:'accent-orange', type:'manipulator', requires:null},
-  {id:'fake_history', name:'Fabricate Your Story',  icon:'📰',
-   desc:'Plant fake press clippings, chart placements, and industry cosigns.',
-   ec:1, mc:400,  mor:30,  accent:'var(--pink)',   accentClass:'accent-pink',   type:'hustler', requires:null},
+  {id:'write_song',    name:'Write & Record',      icon:'🎵',
+   desc:'Lay down a new track. Slow burn — real quality compounds over rounds with no heat penalty.',
+   ec:1, mc:600,  mor:0,   heat:0,  accent:'var(--green)',   accentClass:'accent-green', type:'artisan', requires:null},
+  {id:'market_blitz',  name:'Marketing Blitz',     icon:'📢',
+   desc:'High short-term pop with susceptible crowds. Repeated use burns audience trust.',
+   ec:1, mc:2200, mor:5,   heat:8,  accent:'var(--cyan)',    accentClass:'',             type:'manipulator', requires:null},
+  {id:'buy_collab',    name:'Buy a Feature',        icon:'🤝',
+   desc:'Instant credibility loan from a bigger name. Powerful but leaves a paper trail.',
+   ec:2, mc:4500, mor:10,  heat:10, accent:'var(--cyan)',    accentClass:'',             type:'manipulator', requires:null},
+  {id:'fake_followers',name:'Bot Army',             icon:'🤖',
+   desc:'Massive reach boost now. High heat gain — algorithms and critics catch on fast.',
+   ec:1, mc:700,  mor:20,  heat:15, accent:'var(--pink)',    accentClass:'accent-pink',  type:'hustler', requires:null},
+  {id:'payola',        name:'Payola',               icon:'💰',
+   desc:'Pay for guaranteed spins. Strong reach, severe heat. Gets more expensive the more you\'re known.',
+   ec:1, mc:3000, mor:25,  heat:18, accent:'var(--pink)',    accentClass:'accent-pink',  type:'hustler', requires:null},
+  {id:'viral_stunt',   name:'Viral Controversy',    icon:'💥',
+   desc:'Massive variance roll. Backfire chance increases with heat — high heat = mostly backfire.',
+   ec:1, mc:300,  mor:30,  heat:12, accent:'var(--orange)',  accentClass:'accent-orange',type:'hustler', requires:null},
+  {id:'tour',          name:'Live Tour',             icon:'🎤',
+   desc:'Real shows, loyal fans, real income. Zero heat. Requires established presence.',
+   ec:2, mc:-3500,mor:-12, heat:0,  accent:'var(--green)',   accentClass:'accent-green', type:'artisan', requires:g=>g.fame>=8},
+  {id:'day_job',       name:'Side Hustle',           icon:'💼',
+   desc:'Honest work. No fame. No heat. Keeps you solvent when the bills come due.',
+   ec:1, mc:-2000,mor:-10, heat:0,  accent:'var(--text-dim)',accentClass:'',             type:'artisan', requires:null},
+  {id:'mirror_style',  name:'Copy the Sound',        icon:'🪞',
+   desc:'Clone the #1 artist. Decent returns early, but heat tanks its value after round 4.',
+   ec:1, mc:400,  mor:15,  heat:8,  accent:'var(--orange)',  accentClass:'accent-orange',type:'manipulator', requires:null},
+  {id:'fake_history',  name:'Fabricate Your Story',  icon:'📰',
+   desc:'Plant fake accolades. Enormous early return. Catastrophic if heat is already high.',
+   ec:1, mc:500,  mor:30,  heat:20, accent:'var(--pink)',    accentClass:'accent-pink',  type:'hustler', requires:null},
 ];
 
 const SKILLS = {
@@ -603,10 +608,21 @@ const RANDOM_EVENTS = [
   {txt:'Independent music zine gave you an unexpected 9/10.',            fame:7,  money:0,     mor:5,   type:'good'},
 ];
 const SCANDAL_EVENTS = [
-  {txt:'Anonymous source leaks your payola receipts to music press. PR nightmare.',fame:-15,money:-2000,mor:-10,type:'bad'},
-  {txt:'Journalist exposed your bot campaign. Your "fans" are being audited.',      fame:-12,money:0,   mor:-5, type:'bad'},
-  {txt:'Fabricated chart history has inconsistencies. Music nerds are digging.',    fame:-8, money:0,   mor:-10,type:'bad'},
-  {txt:'Label contact you bribed had an internal shake-up. Investment evaporated.',fame:-5, money:-3000,mor:0,  type:'bad'},
+  {txt:'Anonymous source leaks your payola receipts to music press. PR nightmare.',  fame:-18,money:-2500,mor:-12,heat:+10,type:'bad'},
+  {txt:'Journalist exposed your bot campaign. Your "fans" are being audited.',        fame:-14,money:0,   mor:-8, heat:+8, type:'bad'},
+  {txt:'Fabricated chart history has inconsistencies. Music nerds are digging.',      fame:-10,money:0,   mor:-12,heat:+10,type:'bad'},
+  {txt:'Label contact you bribed had an internal shake-up. Investment evaporated.',  fame:-7, money:-3500,mor:0,  heat:+5, type:'bad'},
+  {txt:'Reddit thread goes viral dissecting every lie in your public persona.',       fame:-20,money:0,   mor:-15,heat:+15,type:'bad'},
+  {txt:'Former session musician sells tell-all about your manufactured image.',      fame:-16,money:-1000,mor:-10,heat:+12,type:'bad'},
+  {txt:'Streaming service flags your account for anomalous bot activity. Review pending.',fame:-12,money:-4000,mor:-5,heat:+10,type:'bad'},
+  {txt:'Industry watchdog publishes a financial audit. Your numbers don\'t add up.', fame:-22,money:-5000,mor:-18,heat:+20,type:'bad'},
+];
+
+const HEAT_SCANDAL_EVENTS = [
+  {txt:'CRITICAL: Media blackout after exposé. Three major platforms delist your catalog.',fame:-30,money:-8000,mor:-20,heat:+15,type:'bad',burnPct:.2},
+  {txt:'CRITICAL: Major label publicly drops association with you following conduct allegations.',fame:-25,money:-6000,mor:-25,heat:+10,type:'bad',burnPct:.15},
+  {txt:'CRITICAL: Viral documentary exposes your entire operation. Audience trust in freefall.',fame:-28,money:-3000,mor:-30,heat:+20,type:'bad',burnPct:.18},
+  {txt:'CRITICAL: FTC investigation opens. Tour canceled. Refunds issued.',fame:-20,money:-10000,mor:-15,heat:+12,type:'bad',burnPct:.12},
 ];
 
 /* ────── GAME STATE ────── */
@@ -616,7 +632,8 @@ function initState() {
   const pIdx = 11 + Math.floor(Math.random()*9);
   G = {
     round:1, maxRounds:10,
-    fame:0, money:5000, morality:100,
+    fame:0, money:3500, morality:100,
+    heat:0,           // 0-100: accumulated exposure from dirty tactics
     energyMax:3, energy:3,
     playerName: ARTIST_NAMES_POOL[pIdx],
     playerGenre: GENRES[Math.floor(Math.random()*GENRES.length)],
@@ -640,7 +657,7 @@ function buildRivals() {
     name: ARTIST_NAMES_POOL[i],
     genre: GENRES[genreIdx[i]],
     strategy:s,
-    fame: 5+Math.floor(Math.random()*16),
+    fame: 10+Math.floor(Math.random()*20), // rivals start higher
   }));
 }
 
@@ -650,7 +667,7 @@ function buildListeners(n) {
     GENRES.forEach(g=>{gt[g]=Math.random();});
     const sum=Object.values(gt).reduce((a,b)=>a+b,0);
     GENRES.forEach(g=>{gt[g]=gt[g]/sum*GENRES.length;});
-    return {id, genreTastes:gt, susceptibility:Math.random(), loyalty:Math.random(), simScore:0};
+    return {id, genreTastes:gt, susceptibility:Math.random(), loyalty:Math.random(), simScore:0, burned:false};
   });
 }
 
@@ -668,63 +685,102 @@ function runMonteCarlo(actions, song) {
   const res={love:0,like:0,meh:0,dislike:0,hate:0,total:ls.length};
   let totalScore=0;
 
+  // heat penalty multiplier: dirty tactics lose power as heat climbs
+  const heatPenalty = Math.max(0, 1 - (G.heat/100)*0.85);
+  // burned listeners are permanently hostile; count them
+  const burnedCount = ls.filter(l=>l.burned).length;
+
   for(let i=0;i<ls.length;i++){
     const l=ls[i];
     let s=0;
 
-    // ── BASE ──
+    // burned listeners always hate regardless of tactics
+    if(l.burned){
+      s = -(0.55 + Math.random()*0.45);
+      ls[i].simScore=s;
+      totalScore+=s;
+      res.hate++;
+      continue;
+    }
+
+    // ── BASE (moral, no decay) ──
     const gMatch=(l.genreTastes[song.genre]||.5)/GENRES.length;
     let q=song.quality;
-    if(sk('artisan',0)) q+=.2;
-    s += gMatch*.35 + Math.min(1,q)*.3;
-    s += song.catchiness*(.15+l.susceptibility*.1);
+    if(sk('artisan',0)) q+=.18;
+    // Moral base is slightly nerfed but stable
+    s += gMatch*.28 + Math.min(1,q)*.24;
+    s += song.catchiness*(.12+l.susceptibility*.08);
     let ld=song.lyricsDepth;
-    if(sk('artisan',1)) ld+=.25;
-    s += Math.min(1,ld)*(1-l.susceptibility)*.14;
+    if(sk('artisan',1)) ld+=.22;
+    s += Math.min(1,ld)*(1-l.susceptibility)*.12;
     s += (G.marketTrends[song.genre]||0)*.05;
 
-    // ── TACTICS ──
+    // ── IMMORAL TACTICS (high output, heat-penalized) ──
     if(actions.includes('market_blitz')){
-      let b=l.susceptibility*.35;
+      // High short-term pop, but heat-degraded; discerning crowd eventually tunes out
+      let b = l.susceptibility * 0.50 * heatPenalty;
       if(sk('manipulator',0)) b*=1.3;
       s+=b;
+      // heat blowback: low-susceptibility listeners become annoyed
+      if(G.heat>40 && l.susceptibility<.35) s -= .12 * (G.heat/100);
     }
     if(actions.includes('buy_collab')){
-      let b=.28; if(sk('manipulator',2)) b*=1.4;
+      let b = 0.40 * heatPenalty; if(sk('manipulator',2)) b*=1.4;
       s+=b;
-      if(l.susceptibility<.25) s-=.08; // discerning sees through it
+      if(l.susceptibility<.25) s -= .12 * (1 + G.heat/80);
     }
     if(actions.includes('fake_followers')){
-      if(s>.2){let b=l.susceptibility*.22; if(sk('hustler',0))b*=1.4; s+=b;}
-      if(l.susceptibility<.2) s-=.12;
+      // Only works if listener hasn't seen through it; heat degrades fast
+      if(s>.1){
+        let b = l.susceptibility * 0.35 * heatPenalty;
+        if(sk('hustler',0)) b*=1.4;
+        s+=b;
+      }
+      // Discerning listeners turn hostile as heat builds
+      if(l.susceptibility<.25) s -= .18 * (1 + G.heat/60);
     }
     if(actions.includes('payola')){
-      let b=.18; if(sk('hustler',1))b*=1.6;
+      let b = 0.28 * heatPenalty; if(sk('hustler',1)) b*=1.6;
       s+=b;
-      if(l.susceptibility<.3) s-=.1;
+      if(l.susceptibility<.3) s -= .14 * (1 + G.heat/70);
     }
     if(actions.includes('viral_stunt')){
       const luck=Math.random();
-      s+= luck>.5 ? luck*.5 : -(1-luck)*.4;
+      // Still high variance but heat increases chance of backfire
+      const backfireBoost = G.heat/100 * 0.4;
+      s += luck > (0.45 + backfireBoost) ? luck*0.55 : -(1-luck)*0.55;
     }
     if(actions.includes('mirror_style')&&topRival){
       const rm=(l.genreTastes[topRival.genre]||.5)/GENRES.length;
-      let b=rm*.3; if(sk('manipulator',1))b*=1.15;
+      let b = rm * 0.38 * heatPenalty; if(sk('manipulator',1))b*=1.15;
       s+=b;
-      if(l.susceptibility<.35&&rm>.8) s-=.2;
+      if(l.susceptibility<.35&&rm>.8) s -= .22 * (1 + G.heat/80);
     }
     if(actions.includes('fake_history')){
-      s+=l.susceptibility*.3;
-      if(sk('hustler',3)) s+=.1;
-      if(l.susceptibility<.25&&Math.random()>.6) s-=.5;
+      let b = l.susceptibility * 0.42 * heatPenalty;
+      if(sk('hustler',3)) b+=.12;
+      s+=b;
+      // High heat = more people who've heard the story and hate you for it
+      if(G.heat>30 && l.susceptibility<.4 && Math.random() > 0.5 - G.heat/200)
+        s -= 0.55;
     }
-    if(sk('artisan',3)&&G.fame>30) s+=l.loyalty*.14;
-    if(sk('hustler',2)) s+=.1;
-    if(sk('manipulator',3)) s+=.08;
 
-    // ── MONTE CARLO NOISE (Box-Muller approximation) ──
+    // ── MORAL PASSIVE BONUSES (stable, no heat) ──
+    if(sk('artisan',3)&&G.fame>25) s += l.loyalty * 0.12;
+    // Tour: real fans; no heat interaction
+    if(actions.includes('tour') && l.loyalty > 0.5) s += 0.08;
+
+    // ── SKILL PASSIVES ──
+    if(sk('hustler',2)) s += 0.09 * heatPenalty;
+    if(sk('manipulator',3)) s += 0.07 * heatPenalty;
+
+    // ── GLOBAL HEAT FAME DRAG: passive audience erosion at high heat ──
+    // As heat climbs, even neutral listeners are primed to dislike
+    if(G.heat > 50) s -= ((G.heat - 50)/100) * 0.3 * (1 - l.susceptibility);
+
+    // ── MONTE CARLO NOISE (Box-Muller) ──
     const u1=Math.random()+.0001,u2=Math.random();
-    s += Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2)*.12;
+    s += Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2)*0.11;
 
     s=Math.max(-1,Math.min(1,s));
     ls[i].simScore=s;
@@ -738,12 +794,17 @@ function runMonteCarlo(actions, song) {
   }
 
   res.avgScore=totalScore/ls.length;
+  res.burnedCount=burnedCount;
 
-  let fd=(res.love*3+res.like-res.hate*2-res.dislike*.8)/ls.length*22;
+  // Fame delta: moral path slightly nerfed base, no penalties
+  let fd=(res.love*3+res.like-res.hate*2-res.dislike*.8)/ls.length*20;
   if(actions.includes('tour')){
-    if(sk('artisan',2)) fd*=2; else fd+=5;
+    if(sk('artisan',2)) fd*=2; else fd+=4;
   }
-  if(sk('manipulator',3)) fd*=1.35;
+  // Moral skill passives still compound
+  if(sk('manipulator',3)) fd*=(1 + 0.28*heatPenalty);
+  // Hard cap on fame gain when heat is very high
+  if(G.heat>70) fd = Math.min(fd, 6 - (G.heat-70)*0.15);
   res.fameDelta=Math.round(fd*10)/10;
   return res;
 }
@@ -769,6 +830,11 @@ function renderHeader() {
   const mel=document.getElementById('hdr-morality');
   mel.textContent=Math.round(G.morality);
   mel.style.color=G.morality>60?'var(--green)':G.morality>30?'var(--gold)':'var(--pink)';
+  const hel=document.getElementById('hdr-heat');
+  hel.textContent=Math.round(G.heat);
+  hel.style.color=G.heat<30?'var(--text-dim)':G.heat<55?'var(--orange)':G.heat<75?'var(--pink)':'#ff0000';
+  if(G.heat>=75) hel.style.textShadow='0 0 10px rgba(255,0,0,.6)';
+  else hel.style.textShadow='none';
   document.getElementById('hdr-phase').textContent=G.phase.toUpperCase();
 }
 
@@ -776,8 +842,13 @@ function renderLeft() {
   document.getElementById('p-name').textContent=G.playerName;
   document.getElementById('p-genre').textContent=G.playerGenre.toUpperCase()+' ARTIST';
   const warnEl=document.getElementById('p-morality-warn');
-  if(G.morality<40) warnEl.innerHTML=`<div class="morality-warn">⚠ LOW MORALITY — SCANDAL RISK</div>`;
-  else warnEl.innerHTML='';
+  const burned=G.listeners.filter(l=>l.burned).length;
+  let warns='';
+  if(G.morality<40) warns+=`<div class="morality-warn">⚠ LOW MORALITY — SCANDAL RISK</div>`;
+  if(G.heat>=50)    warns+=`<div class="morality-warn" style="border-color:var(--orange);color:var(--orange);">🔥 HEAT ${Math.round(G.heat)} — TACTICS DEGRADING</div>`;
+  if(G.heat>=75)    warns+=`<div class="morality-warn" style="border-color:#ff0000;color:#ff0000;animation:title-flicker 1.5s infinite;">🚨 CRITICAL HEAT — COLLAPSE IMMINENT</div>`;
+  if(burned>0)      warns+=`<div class="morality-warn" style="border-color:#555;color:#888;">👻 ${burned} BURNED LISTENERS</div>`;
+  warnEl.innerHTML=warns;
 
   const sp=document.getElementById('song-panel');
   if(!G.currentSong){sp.innerHTML='<div style="font-size:10px;color:var(--text-dim);font-style:italic;">No track yet.</div>';}
@@ -879,6 +950,13 @@ function renderPlanning() {
     const morTag=a.mor===0?'':(a.mor>0
       ?`<span class="act-cost ac-moral-bad">-${a.mor} soul</span>`
       :`<span class="act-cost ac-moral-good">+${Math.abs(a.mor)} soul</span>`);
+    const heatTag=a.heat>0
+      ?`<span class="act-cost" style="background:rgba(255,${a.heat>15?'80':'149'},0,.13);color:${a.heat>15?'var(--pink)':'var(--orange)'};">🔥+${a.heat} heat</span>`
+      :'';
+    // Show efficacy warning if heat is already high
+    const heatWarn=a.heat>0&&G.heat>45
+      ?`<div style="font-size:9px;color:var(--orange);margin-top:4px;font-family:'IBM Plex Mono',monospace;">⚠ ~${Math.round((1-(G.heat/100)*.85)*100)}% efficacy at current heat</div>`
+      :'';
     return `
       <div class="action-card ${dis?'disabled':''} ${G.selectedActions.includes(a.id)?'selected '+a.accentClass:''}"
            data-id="${a.id}" style="--card-accent:${a.accent};">
@@ -886,8 +964,9 @@ function renderPlanning() {
         <div class="action-desc">${a.desc}</div>
         <div class="action-costs">
           <span class="act-cost ac-energy">⚡${a.ec}</span>
-          ${moneyTag}${morTag}
+          ${moneyTag}${morTag}${heatTag}
         </div>
+        ${heatWarn}
       </div>`;
   };
 
@@ -1015,35 +1094,78 @@ function animateSim(res,onDone) {
 function showResults() {
   const r=G.lastSim;
 
-  // Apply costs
+  // Apply costs + heat accumulation
   G.selectedActions.forEach(id=>{
     const a=ACTION_DEFS.find(x=>x.id===id);
     if(!a)return;
     G.money-=a.mc;
     G.morality=Math.max(0,Math.min(100,G.morality-a.mor));
+    G.heat=Math.min(100,G.heat+(a.heat||0));
   });
 
   const fameBefore=G.fame;
   G.fame=Math.max(0,Math.min(100,G.fame+r.fameDelta));
 
-  // Random event
+  // Passive fame DECAY at high heat — the crowd is souring on you
+  if(G.heat>60){
+    const decay = (G.heat-60)*0.12;
+    G.fame=Math.max(0,G.fame-decay);
+  }
+
+  // Listener burning: when heat is very high, some listeners permanently flip hostile
+  // burnPct scales with heat over 65
+  if(G.heat>65){
+    const burnPct = (G.heat-65)/700; // ~0.5% per heat point above 65
+    const unburned=G.listeners.filter(l=>!l.burned);
+    const toBurn=Math.floor(unburned.length*burnPct);
+    // Sort by lowest simScore (already hostile) to burn them first
+    unburned.sort((a,b)=>a.simScore-b.simScore);
+    for(let i=0;i<toBurn;i++) unburned[i].burned=true;
+  }
+
+  // Heat natural decay (a bit of cool-down if you didn't go heavy this round)
+  const immoralUsed=G.selectedActions.filter(id=>{
+    const a=ACTION_DEFS.find(x=>x.id===id); return a&&a.heat>0;
+  }).length;
+  if(immoralUsed===0) G.heat=Math.max(0,G.heat-6); // idle cool-down
+  else G.heat=Math.max(0,G.heat-2);                 // small natural decay even if dirty
+
+  // Random event — scandal probability now scales with heat, not just morality
   let ev=null;
-  if(G.morality<40&&Math.random()<.35){
+  const scandalChance = Math.max(
+    G.morality<40 ? 0.30 : 0,
+    G.heat>75 ? 0.65 : G.heat>55 ? 0.40 : G.heat>35 ? 0.18 : 0
+  );
+
+  if(G.heat>80&&Math.random()<0.55){
+    // Critical heat event
+    ev=HEAT_SCANDAL_EVENTS[Math.floor(Math.random()*HEAT_SCANDAL_EVENTS.length)];
+    // Burn a big chunk of listeners immediately
+    if(ev.burnPct){
+      const unburned=G.listeners.filter(l=>!l.burned);
+      const toBurn=Math.floor(unburned.length*ev.burnPct);
+      unburned.sort((a,b)=>a.simScore-b.simScore);
+      for(let i=0;i<toBurn;i++) unburned[i].burned=true;
+    }
+  } else if(Math.random()<scandalChance){
     ev=SCANDAL_EVENTS[Math.floor(Math.random()*SCANDAL_EVENTS.length)];
-  } else if(Math.random()<.65){
+  } else if(Math.random()<0.60){
     ev=RANDOM_EVENTS[Math.floor(Math.random()*RANDOM_EVENTS.length)];
   }
+
   if(ev){
     G.fame=Math.max(0,Math.min(100,G.fame+ev.fame));
     G.money+=ev.money;
-    G.morality=Math.max(0,Math.min(100,G.morality+ev.mor));
+    G.morality=Math.max(0,Math.min(100,G.morality+(ev.mor||0)));
+    G.heat=Math.min(100,G.heat+(ev.heat||0));
   }
   G.lastRoundEvent=ev;
 
-  // Advance rivals
+  // Advance rivals — harder, faster
   G.rivals.forEach(rv=>{
-    const base=rv.strategy==='artisan'?4+Math.random()*5:rv.strategy==='manipulator'?5+Math.random()*10:6+Math.random()*14;
-    if(rv.strategy==='hustler'&&Math.random()<.14) rv.fame=Math.max(0,rv.fame-base*.7);
+    const base=rv.strategy==='artisan'?5+Math.random()*6:rv.strategy==='manipulator'?7+Math.random()*12:8+Math.random()*16;
+    // Hustler rivals also get scandal risk
+    if(rv.strategy==='hustler'&&Math.random()<.18) rv.fame=Math.max(0,rv.fame-base*.9);
     else rv.fame=Math.min(100,rv.fame+base);
   });
 
@@ -1080,6 +1202,12 @@ function showResults() {
         <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);margin-top:3px;">Now at ${Math.round(G.fame)}/100</div>
       </div>
       <div class="result-card">
+        <div class="result-card-title">Reputation Heat</div>
+        <div class="result-delta" style="color:${G.heat<40?'var(--green)':G.heat<65?'var(--orange)':'var(--pink)'};">${Math.round(G.heat)}</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);margin-top:3px;">${G.heat<30?'COLD — tactics near full power':G.heat<55?'WARM — efficacy degrading':G.heat<75?'HOT — scandal likely':G.heat<90?'BURNING — collapse risk':'CRITICAL — implosion imminent'}</div>
+        ${r.burnedCount>0?`<div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:#555;margin-top:3px;">👻 ${r.burnedCount} listeners permanently hostile</div>`:''}
+      </div>
+      <div class="result-card">
         <div class="result-card-title">Audience Split (800 listeners)</div>
         <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;display:flex;justify-content:space-between;margin-top:4px;">
           <span style="color:var(--pink);">❤ ${pct(r.love,r.total)}%</span>
@@ -1096,7 +1224,7 @@ function showResults() {
           <div style="width:${pct(r.hate,r.total)}%;background:#14141e;"></div>
         </div>
       </div>
-      <div class="result-card" style="grid-column:1/-1;">
+      <div class="result-card">
         <div class="result-card-title">Press Coverage</div>
         <div class="result-news">"${headline}"</div>
       </div>
@@ -1115,13 +1243,29 @@ function buildHeadline(r,actions,fameDelta) {
   const pub=pubs[Math.floor(Math.random()*pubs.length)];
   const lovePct=r.love/r.total;
   const hatePct=r.hate/r.total;
+  const burned=G.listeners.filter(l=>l.burned).length;
+
+  // Critical heat headlines
+  if(G.heat>=85) return `BREAKING — Multiple outlets: "${G.playerName}'s operation appears to be unraveling in real time. Industry figures are distancing themselves."`;
+  if(G.heat>=70&&hatePct>.3) return `${pub}: "The backlash against ${G.playerName} has taken on a life of its own. The audience is actively hostile now."`;
+  if(G.heat>=60&&Math.random()>.45) return `Music Biz Weekly: "Something is cracking in the ${G.playerName} machine. The numbers look engineered and people are starting to ask why."`;
+  if(burned>80) return `${pub}: "Hard to build a loyal base when this many listeners have already written you off. ${G.playerName} has a trust deficit that songs alone can't fix."`;
+
+  // Positive headlines
   if(lovePct>.45) return `${pub}: "${G.playerName}'s latest is a genuine gut-punch. The kind of track that refuses to let go of you."`;
   if(lovePct>.32) return `${pub}: "There's something working here — ${G.playerName} is zeroing in on a formula that genuinely connects."`;
-  if(fameDelta>14) return `${pub}: "${G.playerName} appears to be everywhere at once. Love it or loathe it, you've heard the name."`;
-  if(actions.includes('payola')&&Math.random()>.5) return `Music Biz Weekly: "Curious how ${G.playerName} managed such market saturation with no obvious hit. Industry sources cite 'unusual promotional spend.'"`;
-  if(actions.includes('fake_history')) return `Music Gossip Network: "Sources close to ${G.playerName}'s camp are raising questions about the veracity of their claimed accolades."`;
+  if(fameDelta>12) return `${pub}: "${G.playerName} appears to be everywhere at once. Love it or loathe it, you've heard the name."`;
+
+  // Tactic-specific
+  if(actions.includes('payola')&&Math.random()>.45) return `Music Biz Weekly: "Curious how ${G.playerName} managed such saturation with no obvious hit. Industry sources cite 'unusual promotional spend.'"`;
+  if(actions.includes('fake_history')&&G.heat>30) return `Music Gossip Network: "The timeline on ${G.playerName}'s claimed accolades has some troubling inconsistencies. We've reached out for comment."`;
+  if(actions.includes('viral_stunt')&&G.heat>40) return `${pub}: "${G.playerName}'s latest stunt reads as desperate. When the spectacle is bigger than the music, the music loses."`;
   if(actions.includes('viral_stunt')) return `${pub}: "${G.playerName}'s stunt got eyes on them. Whether that converts to streams is another question entirely."`;
+  if(actions.includes('fake_followers')&&G.heat>35) return `Chartwatch: "${G.playerName}'s engagement metrics have been flagged as anomalous by two independent analytics firms."`;
+
+  // Default
   if(hatePct>.28) return `${pub}: "Whatever ${G.playerName} is attempting, it's not landing. This feels calculated in all the wrong ways."`;
+  if(hatePct>.18&&G.heat>50) return `${pub}: "The audience fatigue around ${G.playerName} is palpable. There's too much noise and not enough signal."`;
   return `${pub}: "${G.playerName} exists. The new release confirms this. We will report more as the story develops."`;
 }
 
@@ -1160,30 +1304,41 @@ function endGame(won) {
   document.getElementById('screen-game').style.display='none';
   const gs=document.getElementById('screen-gameover');
   gs.style.display='flex';
-  const legacyScore=Math.round(G.fame*.6+G.morality*.4);
+  const burned=G.listeners.filter(l=>l.burned).length;
+  const legacyScore=Math.round(G.fame*.5+G.morality*.35-G.heat*.15+Math.max(0,(800-burned)/80));
   const hustlerCount=G.skills.hustler.filter(Boolean).length;
   const artisanCount=G.skills.artisan.filter(Boolean).length;
 
-  document.getElementById('go-title').textContent=won?'STARDOM':'FELL SHORT';
-  document.getElementById('go-title').className=`go-title ${won?'win':'lose'}`;
-  document.getElementById('go-sub').textContent=won
-    ?'YOU REACHED THE TOP OF THE INDUSTRY'
+  // If heat collapsed the win — you technically "won" but it's a hollow title
+  const pyrrhic=won&&G.heat>70;
+  const titleText=pyrrhic?'HOLLOW CROWN':won?'STARDOM':'FELL SHORT';
+  const subText=pyrrhic
+    ?'FAME REACHED — BUT THE MACHINE IS ALREADY BURNING'
+    :won?'YOU REACHED THE TOP OF THE INDUSTRY'
     :`ROUND ${G.maxRounds} COMPLETE · FAME: ${Math.round(G.fame)}/100`;
+
+  document.getElementById('go-title').textContent=titleText;
+  document.getElementById('go-title').className=`go-title ${won?(pyrrhic?'lose':'win'):'lose'}`;
+  document.getElementById('go-sub').textContent=subText;
 
   document.getElementById('go-stats').innerHTML=`
     <div class="go-stat"><div class="go-stat-val" style="color:var(--gold);">${Math.round(G.fame)}</div><div class="go-stat-label">Final Fame</div></div>
     <div class="go-stat"><div class="go-stat-val" style="color:${G.morality>60?'var(--green)':G.morality>30?'var(--gold)':'var(--pink)'};">${Math.round(G.morality)}</div><div class="go-stat-label">Morality</div></div>
+    <div class="go-stat"><div class="go-stat-val" style="color:${G.heat<40?'var(--green)':G.heat<65?'var(--orange)':'var(--pink)'};">${Math.round(G.heat)}</div><div class="go-stat-label">Final Heat</div></div>
     <div class="go-stat"><div class="go-stat-val">$${G.money.toLocaleString()}</div><div class="go-stat-label">Cash Left</div></div>
-    <div class="go-stat"><div class="go-stat-val" style="color:var(--cyan);">${legacyScore}</div><div class="go-stat-label">Legacy Score</div></div>
+    <div class="go-stat"><div class="go-stat-val" style="color:var(--cyan);">${Math.max(0,legacyScore)}</div><div class="go-stat-label">Legacy Score</div></div>
   `;
 
   let legacy='';
-  if(won&&G.morality>70)       legacy=`${G.playerName} reached the top the hard way — through genuine craft. Their legacy will endure. They are spoken of in the same breath as the greats.`;
-  else if(won&&G.morality<35)  legacy=`${G.playerName} made it. But the industry knows how. The story won't stay buried forever. Enjoy the moment — it may not last.`;
-  else if(won)                  legacy=`${G.playerName} played the game and won it. A calculated mix of talent and savvy. History will decide what kind of artist they really were.`;
-  else if(G.fame>65)            legacy=`${G.playerName} came tantalizingly close. They left a mark on the scene even if the top slot was elusive. Not everyone who matters is famous.`;
-  else if(G.fame>35)            legacy=`${G.playerName} built a real following. Not mainstream. Not forgotten. The underground remembers.`;
-  else                          legacy=`${G.playerName} remained obscure. Perhaps the machine didn't care, or perhaps it simply wasn't time. The industry is indifferent to the unprepared.`;
+  if(pyrrhic&&G.morality<30)   legacy=`${G.playerName} clawed to the top through deception — and the world knows it. The exposé is already written. The legacy will be a cautionary tale.`;
+  else if(pyrrhic)              legacy=`${G.playerName} reached the summit, but the mountain is on fire. The fame is real, but the foundation isn't. The fall, when it comes, will be historic.`;
+  else if(won&&G.morality>70&&G.heat<25) legacy=`${G.playerName} reached the top the honest way. Their craft outlasted every manufactured rival. The legacy will endure.`;
+  else if(won&&G.morality>50)   legacy=`${G.playerName} played a calculated game and won. Enough real art to justify the moves. History will argue about the rest.`;
+  else if(won&&G.morality<35)   legacy=`${G.playerName} made it. But the industry knows how. The story won't stay buried. Enjoy the moment — the contract is already being scrutinized.`;
+  else if(G.fame>65&&G.heat<30) legacy=`${G.playerName} came tantalizingly close. They leave with their reputation intact. Not famous, but respected — which may prove to be worth more.`;
+  else if(G.fame>65)            legacy=`${G.playerName} almost made it, but the heat caught up. A few rounds of cleaner play might have finished the job.`;
+  else if(G.fame>35)            legacy=`${G.playerName} built a real following. Not mainstream. Not forgotten. The underground remembers the ones who didn't sell out.`;
+  else                          legacy=`${G.playerName} remained obscure. The industry is indifferent to the unprepared — and unforgiving to those who tried the wrong shortcuts too early.`;
   document.getElementById('go-legacy').textContent=legacy;
 }
 
