@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STARDOM — Monte Carlo Music Industry Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,600;1,300&family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#06060a;--bg2:#0c0c14;--bg3:#12121e;
+  --panel:rgba(255,255,255,0.022);--panel-hi:rgba(255,255,255,0.04);
+  --border:rgba(255,255,255,0.07);--border-hi:rgba(255,255,255,0.18);
+  --pink:#ff2d55;--cyan:#00d4ff;--gold:#ffc107;--green:#3ddc84;--orange:#ff9500;
+  --purple:#b066ff;
+  --text:#ddddf0;--text-dim:#5a5a80;--text-muted:#1e1e30;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Barlow',sans-serif;font-weight:300;overflow:hidden;}
+
+/* ──────────────────────────────
+   TITLE SCREEN
+────────────────────────────── */
+#screen-title{
+  position:fixed;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;z-index:100;
+  background:var(--bg);overflow:hidden;
+}
+.title-bg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 35%,rgba(255,45,85,.1) 0%,transparent 70%),
+    radial-gradient(ellipse 40% 40% at 15% 80%,rgba(0,212,255,.07) 0%,transparent 60%),
+    radial-gradient(ellipse 35% 50% at 85% 15%,rgba(255,193,7,.06) 0%,transparent 60%);
+}
+.scanlines{
+  position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.12) 2px,rgba(0,0,0,.12) 4px);
+}
+.title-eq{
+  position:absolute;bottom:0;left:0;right:0;height:110px;
+  display:flex;align-items:flex-end;justify-content:center;gap:3px;
+  padding:0 30px;opacity:.12;
+}
+.eq-bar{
+  flex:1;max-width:14px;border-radius:2px 2px 0 0;
+  animation:eq-bounce .3s ease-in-out infinite alternate;
+}
+@keyframes eq-bounce{
+  from{height:var(--h-min,8px);}
+  to{height:var(--h-max,50px);}
+}
+.title-main{position:relative;text-align:center;z-index:1;}
+h1.game-title{
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(80px,20vw,210px);
+  letter-spacing:.06em;line-height:.85;
+  color:var(--text);
+  text-shadow:0 0 40px rgba(255,45,85,.7),0 0 90px rgba(255,45,85,.3),0 0 160px rgba(255,45,85,.12);
+  animation:title-flicker 9s infinite;
+}
+@keyframes title-flicker{
+  0%,93%,95%,97%,100%{opacity:1;}
+  94%{opacity:.6;}96%{opacity:.8;}
+}
+.title-sub{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:clamp(8px,1.3vw,12px);letter-spacing:.32em;
+  color:var(--text-dim);margin-top:10px;text-transform:uppercase;
+}
+.title-tagline{
+  font-family:'Barlow Condensed',sans-serif;font-size:clamp(13px,2.2vw,21px);
+  font-weight:700;letter-spacing:.18em;color:var(--pink);
+  text-transform:uppercase;margin-top:18px;
+}
+.btn-start{
+  margin-top:48px;padding:16px 56px;
+  background:transparent;border:2px solid var(--pink);
+  color:var(--pink);font-family:'Bebas Neue',cursive;
+  font-size:26px;letter-spacing:.22em;cursor:pointer;
+  position:relative;transition:all .2s;text-transform:uppercase;
+}
+.btn-start::before{
+  content:'';position:absolute;inset:-1px;
+  border:1px solid var(--pink);opacity:.25;
+  transform:translate(5px,5px);transition:all .2s;
+}
+.btn-start:hover{
+  background:var(--pink);color:var(--bg);
+  box-shadow:0 0 30px rgba(255,45,85,.5),0 0 70px rgba(255,45,85,.2);
+}
+.btn-start:hover::before{transform:translate(8px,8px);}
+.title-credit{
+  position:absolute;bottom:18px;
+  font-family:'IBM Plex Mono',monospace;font-size:9px;
+  color:var(--text-muted);letter-spacing:.18em;text-align:center;
+}
+
+/* ──────────────────────────────
+   GAME SCREEN
+────────────────────────────── */
+#screen-game{
+  flex-direction:column;height:100vh;overflow:hidden;
+  display:none;
+}
+/* HEADER */
+#game-header{
+  height:60px;background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 18px;gap:18px;flex-shrink:0;
+}
+.hdr-round{
+  font-family:'Bebas Neue',cursive;font-size:26px;
+  color:var(--pink);letter-spacing:.1em;min-width:110px;
+}
+.hdr-fame-wrap{flex:1;max-width:380px;}
+.hdr-label{
+  font-family:'IBM Plex Mono',monospace;font-size:9px;
+  color:var(--text-dim);letter-spacing:.2em;text-transform:uppercase;margin-bottom:3px;
+}
+.fame-bar{
+  height:10px;background:var(--bg3);border:1px solid var(--border);
+  border-radius:2px;overflow:hidden;position:relative;
+}
+.fame-bar-fill{
+  height:100%;border-radius:2px;
+  background:linear-gradient(90deg,var(--pink),var(--gold));
+  transition:width .9s cubic-bezier(.4,0,.2,1);position:relative;
+}
+.fame-bar-fill::after{
+  content:'';position:absolute;right:0;top:0;bottom:0;width:18px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.35));
+  animation:bar-shimmer 1.6s infinite;
+}
+@keyframes bar-shimmer{0%,100%{opacity:0;}50%{opacity:1;}}
+.hdr-stat{display:flex;flex-direction:column;align-items:center;min-width:72px;}
+.hdr-stat-val{font-family:'IBM Plex Mono',monospace;font-size:17px;font-weight:600;}
+.hdr-stat-val.money{color:var(--gold);}
+.hdr-stat-val.morality{color:var(--green);}
+.hdr-phase{
+  margin-left:auto;font-family:'Bebas Neue',cursive;font-size:18px;
+  letter-spacing:.16em;padding:5px 14px;border:1px solid var(--cyan);color:var(--cyan);
+}
+
+/* BODY */
+#game-body{
+  display:grid;grid-template-columns:210px 1fr 230px;
+  gap:1px;flex:1;overflow:hidden;background:var(--border);
+}
+/* LEFT */
+#left-panel{
+  background:var(--bg2);overflow-y:auto;padding:14px;
+  display:flex;flex-direction:column;gap:14px;
+}
+.panel-section{border:1px solid var(--border);padding:11px;background:var(--panel);}
+.panel-section-title{
+  font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:700;
+  letter-spacing:.28em;text-transform:uppercase;color:var(--text-dim);
+  margin-bottom:9px;padding-bottom:7px;border-bottom:1px solid var(--border);
+}
+.artist-name{font-family:'Bebas Neue',cursive;font-size:22px;letter-spacing:.05em;}
+.artist-genre{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--cyan);margin-top:2px;}
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:11px;color:var(--text-dim);}
+.stat-row .val{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text);}
+.mini-bar-wrap{height:3px;background:var(--bg3);border-radius:2px;margin:2px 0;}
+.mini-bar{height:100%;border-radius:2px;transition:width .6s;}
+.trend-row{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;
+  display:flex;justify-content:space-between;padding:3px 0;
+  border-bottom:1px solid var(--border);
+}
+.trend-row:last-child{border-bottom:none;}
+.trend-up{color:var(--green);}
+.trend-down{color:var(--pink);}
+.trend-flat{color:var(--text-dim);}
+/* CENTER */
+#center-panel{background:var(--bg);overflow-y:auto;padding:20px;position:relative;}
+/* RIGHT */
+#right-panel{background:var(--bg2);overflow-y:auto;padding:14px;}
+.skill-tree-hdr{font-family:'Bebas Neue',cursive;font-size:20px;letter-spacing:.1em;margin-bottom:3px;}
+.skill-pts-display{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--gold);margin-bottom:14px;
+}
+.skill-branch{margin-bottom:14px;}
+.skill-branch-title{
+  font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:700;
+  letter-spacing:.22em;text-transform:uppercase;margin-bottom:7px;
+  padding:3px 8px;
+}
+.skill-branch.artisan .skill-branch-title{color:var(--green);border-left:2px solid var(--green);}
+.skill-branch.manipulator .skill-branch-title{color:var(--cyan);border-left:2px solid var(--cyan);}
+.skill-branch.hustler .skill-branch-title{color:var(--pink);border-left:2px solid var(--pink);}
+.skill-node{
+  padding:7px 9px;margin-bottom:3px;background:var(--panel);
+  border:1px solid var(--border);cursor:pointer;transition:all .18s;
+}
+.skill-node:hover:not(.locked):not(.owned){border-color:var(--border-hi);background:var(--panel-hi);}
+.skill-node.owned{border-color:rgba(61,220,132,.35);background:rgba(61,220,132,.05);}
+.skill-node.locked{opacity:.35;cursor:not-allowed;}
+.skill-node.available{border-color:rgba(255,193,7,.45);}
+.skill-node-name{
+  font-family:'Barlow Condensed',sans-serif;font-size:11px;
+  font-weight:700;text-transform:uppercase;letter-spacing:.04em;
+}
+.skill-node-desc{font-size:10px;color:var(--text-dim);margin-top:2px;line-height:1.4;}
+.skill-node-cost{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--gold);margin-top:3px;}
+
+/* FOOTER */
+#game-footer{
+  height:128px;border-top:1px solid var(--border);
+  display:grid;grid-template-columns:1fr 300px;gap:1px;
+  background:var(--border);flex-shrink:0;
+}
+#event-log{background:var(--bg2);padding:8px 14px;overflow-y:auto;display:flex;flex-direction:column-reverse;}
+.event-item{
+  font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text-dim);
+  padding:2px 0;border-bottom:1px solid rgba(255,255,255,.02);
+}
+.ev-tag{
+  display:inline-block;padding:0 4px;margin-right:5px;
+  font-size:7px;letter-spacing:.12em;text-transform:uppercase;
+}
+.ev-tag.good{background:rgba(61,220,132,.18);color:var(--green);}
+.ev-tag.bad{background:rgba(255,45,85,.18);color:var(--pink);}
+.ev-tag.neutral{background:rgba(255,255,255,.04);color:var(--text-dim);}
+.ev-tag.info{background:rgba(0,212,255,.1);color:var(--cyan);}
+#rival-board{background:var(--bg2);padding:8px 14px;}
+.rival-board-title{
+  font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:700;
+  letter-spacing:.22em;text-transform:uppercase;color:var(--text-dim);margin-bottom:7px;
+}
+.rival-row{display:flex;align-items:center;gap:7px;padding:2px 0;font-size:10px;}
+.rival-rank{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-muted);width:14px;}
+.rival-name{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  letter-spacing:.04em;text-transform:uppercase;flex:1;font-size:10px;
+}
+.rival-row.is-player .rival-name{color:var(--gold);}
+.rival-fame-val{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-dim);min-width:24px;text-align:right;}
+.rival-fame-bar{width:55px;height:3px;background:var(--bg3);border-radius:2px;}
+.rival-fame-fill{height:100%;border-radius:2px;transition:width .8s;}
+.rival-row.is-player .rival-fame-fill{background:var(--gold);}
+.rival-row:not(.is-player) .rival-fame-fill{background:var(--text-dim);}
+
+/* ──────────────────────────────
+   CENTER PANEL CONTENT
+────────────────────────────── */
+.phase-title{
+  font-family:'Bebas Neue',cursive;font-size:34px;
+  letter-spacing:.1em;margin-bottom:3px;
+}
+.phase-subtitle{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;
+  color:var(--text-dim);margin-bottom:20px;letter-spacing:.1em;
+}
+/* energy pips */
+.energy-display{display:flex;gap:5px;margin-bottom:20px;align-items:center;}
+.energy-pip{
+  width:26px;height:7px;border:1px solid var(--text-dim);border-radius:2px;transition:background .3s;
+}
+.energy-pip.filled{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 7px rgba(0,212,255,.4);}
+.energy-label{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-dim);margin-left:8px;}
+/* action cards */
+.actions-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px;}
+.action-card{
+  padding:13px;border:1px solid var(--border);background:var(--panel);
+  cursor:pointer;transition:all .18s;position:relative;overflow:hidden;
+}
+.action-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--card-accent,var(--cyan));opacity:0;transition:opacity .18s;
+}
+.action-card:hover::before,.action-card.selected::before{opacity:1;}
+.action-card:hover:not(.disabled){border-color:var(--border-hi);background:var(--panel-hi);}
+.action-card.selected{border-color:var(--card-accent,var(--cyan));background:rgba(0,212,255,.04);}
+.action-card.selected.accent-pink{background:rgba(255,45,85,.04);}
+.action-card.selected.accent-orange{background:rgba(255,149,0,.04);}
+.action-card.selected.accent-green{background:rgba(61,220,132,.04);}
+.action-card.disabled{opacity:.3;cursor:not-allowed;}
+.action-name{
+  font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;
+}
+.action-desc{font-size:10.5px;color:var(--text-dim);line-height:1.5;margin-bottom:9px;}
+.action-costs{display:flex;gap:6px;flex-wrap:wrap;}
+.act-cost{
+  font-family:'IBM Plex Mono',monospace;font-size:8px;padding:2px 5px;
+  border-radius:2px;letter-spacing:.08em;text-transform:uppercase;
+}
+.ac-energy{background:rgba(0,212,255,.1);color:var(--cyan);}
+.ac-money-spend{background:rgba(255,193,7,.1);color:var(--gold);}
+.ac-money-earn{background:rgba(61,220,132,.1);color:var(--green);}
+.ac-moral-bad{background:rgba(255,45,85,.1);color:var(--pink);}
+.ac-moral-good{background:rgba(61,220,132,.1);color:var(--green);}
+
+.confirm-btn{
+  margin-top:22px;padding:13px 38px;background:transparent;
+  border:2px solid var(--cyan);color:var(--cyan);
+  font-family:'Bebas Neue',cursive;font-size:20px;letter-spacing:.22em;
+  cursor:pointer;transition:all .2s;
+}
+.confirm-btn:hover:not(:disabled){
+  background:var(--cyan);color:var(--bg);box-shadow:0 0 20px rgba(0,212,255,.4);
+}
+.confirm-btn:disabled{opacity:.35;cursor:not-allowed;}
+.locked-section-label{
+  font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--text-muted);margin:14px 0 7px;
+}
+
+/* SIMULATION */
+.sim-wrapper{display:flex;flex-direction:column;align-items:center;padding:10px 0;}
+.sim-title{
+  font-family:'Bebas Neue',cursive;font-size:26px;letter-spacing:.1em;
+  color:var(--cyan);margin-bottom:3px;
+}
+.sim-progress-lbl{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;
+  color:var(--text-dim);margin-bottom:16px;letter-spacing:.1em;
+}
+#sim-canvas{
+  border:1px solid var(--border);background:var(--bg2);
+  max-width:100%;
+}
+.sim-stats{display:flex;gap:20px;margin-top:16px;}
+.sim-stat{text-align:center;}
+.sim-stat-val{font-family:'Bebas Neue',cursive;font-size:30px;letter-spacing:.04em;}
+.sim-stat-label{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-dim);}
+
+/* RESULTS */
+.results-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:18px;}
+.result-card{padding:14px;border:1px solid var(--border);background:var(--panel);}
+.result-card-title{
+  font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;
+  letter-spacing:.22em;text-transform:uppercase;color:var(--text-dim);margin-bottom:9px;
+}
+.result-delta{font-family:'Bebas Neue',cursive;font-size:46px;letter-spacing:.04em;}
+.result-delta.pos{color:var(--green);}
+.result-delta.neg{color:var(--pink);}
+.result-news{
+  font-size:11.5px;line-height:1.65;color:var(--text-dim);
+  font-style:italic;border-left:2px solid var(--text-muted);
+  padding-left:10px;margin-top:6px;
+}
+.next-btn{
+  margin-top:22px;padding:13px 38px;background:transparent;
+  border:2px solid var(--gold);color:var(--gold);
+  font-family:'Bebas Neue',cursive;font-size:20px;letter-spacing:.22em;
+  cursor:pointer;transition:all .2s;
+}
+.next-btn:hover{background:var(--gold);color:var(--bg);box-shadow:0 0 20px rgba(255,193,7,.4);}
+
+/* RANDOM EVENT */
+.rand-event{
+  border:1px solid var(--gold);background:rgba(255,193,7,.03);
+  padding:12px 14px;margin-bottom:18px;
+}
+.rand-event-hdr{
+  font-family:'IBM Plex Mono',monospace;font-size:8px;
+  letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:5px;
+}
+.rand-event-txt{font-size:12px;line-height:1.6;color:var(--text);}
+.rand-event-mods{
+  margin-top:7px;font-family:'IBM Plex Mono',monospace;font-size:9px;
+  display:flex;gap:10px;
+}
+
+/* GAME OVER */
+#screen-gameover{
+  display:none;position:fixed;inset:0;background:var(--bg);
+  z-index:200;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+}
+.go-title{
+  font-family:'Bebas Neue',cursive;letter-spacing:.08em;line-height:.88;
+  font-size:clamp(60px,15vw,150px);
+}
+.go-title.win{color:var(--gold);text-shadow:0 0 50px rgba(255,193,7,.5);}
+.go-title.lose{color:var(--pink);text-shadow:0 0 50px rgba(255,45,85,.4);}
+.go-sub{
+  font-family:'IBM Plex Mono',monospace;font-size:12px;
+  color:var(--text-dim);margin:10px 0 26px;letter-spacing:.22em;
+}
+.go-stats{display:flex;gap:36px;margin-bottom:24px;}
+.go-stat-val{font-family:'IBM Plex Mono',monospace;font-size:34px;font-weight:600;}
+.go-stat-label{
+  font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;
+  letter-spacing:.2em;text-transform:uppercase;color:var(--text-dim);
+}
+.go-legacy{
+  font-size:13px;color:var(--text-dim);max-width:480px;line-height:1.75;margin-bottom:28px;
+}
+.btn-restart{
+  padding:13px 38px;background:transparent;border:2px solid var(--text-dim);
+  color:var(--text-dim);font-family:'Bebas Neue',cursive;font-size:20px;
+  letter-spacing:.22em;cursor:pointer;transition:all .2s;
+}
+.btn-restart:hover{border-color:var(--text);color:var(--text);}
+
+/* TOAST */
+.toast{
+  position:fixed;top:72px;right:18px;padding:10px 18px;
+  background:var(--bg3);border:1px solid var(--border-hi);
+  font-family:'IBM Plex Mono',monospace;font-size:10px;z-index:1000;
+  animation:toast-in .25s ease,toast-out .25s ease 2.75s forwards;max-width:280px;
+}
+@keyframes toast-in{from{opacity:0;transform:translateX(16px);}to{opacity:1;transform:translateX(0);}}
+@keyframes toast-out{from{opacity:1;}to{opacity:0;}}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--text-muted);border-radius:2px;}
+
+/* morality warning */
+.morality-warn{
+  font-family:'IBM Plex Mono',monospace;font-size:9px;padding:5px 8px;
+  border:1px solid var(--pink);color:var(--pink);margin-top:8px;
+  background:rgba(255,45,85,.05);letter-spacing:.1em;
+}
+
+/* audience bar */
+.aud-bar{height:10px;display:flex;border-radius:2px;overflow:hidden;margin-top:5px;}
+</style>
+</head>
+<body>
+
+<!-- ── TITLE ── -->
+<div id="screen-title">
+  <div class="title-bg"></div>
+  <div class="scanlines"></div>
+  <div class="title-eq" id="title-eq"></div>
+  <div class="title-main">
+    <h1 class="game-title">STARDOM</h1>
+    <div class="title-sub">A MONTE CARLO MUSIC INDUSTRY SIMULATION</div>
+    <div class="title-tagline">1,000 Voices. One Truth. Can You Buy It?</div>
+    <button class="btn-start" onclick="startGame()">ENTER THE INDUSTRY</button>
+  </div>
+  <div class="title-credit">
+    SIMULATION CORE: METROPOLIS &amp; ULAM (1949) · THE MONTE CARLO METHOD
+  </div>
+</div>
+
+<!-- ── GAME ── -->
+<div id="screen-game">
+  <header id="game-header">
+    <div class="hdr-round" id="hdr-round">ROUND 1/10</div>
+    <div class="hdr-fame-wrap">
+      <div class="hdr-label">FAME — <span id="hdr-fame-num">0</span>/100</div>
+      <div class="fame-bar"><div class="fame-bar-fill" id="fame-fill" style="width:0%"></div></div>
+    </div>
+    <div class="hdr-stat">
+      <div class="hdr-label">CASH</div>
+      <div class="hdr-stat-val money" id="hdr-money">$5,000</div>
+    </div>
+    <div class="hdr-stat">
+      <div class="hdr-label">MORALITY</div>
+      <div class="hdr-stat-val morality" id="hdr-morality">100</div>
+    </div>
+    <div class="hdr-phase" id="hdr-phase">PLANNING</div>
+  </header>
+
+  <div id="game-body">
+    <div id="left-panel">
+      <div class="panel-section">
+        <div class="panel-section-title">Your Artist</div>
+        <div class="artist-name" id="p-name">—</div>
+        <div class="artist-genre" id="p-genre">—</div>
+        <div id="p-morality-warn"></div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-section-title">Current Track</div>
+        <div id="song-panel"><div style="font-size:10px;color:var(--text-dim);font-style:italic;">No track yet.</div></div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-section-title">Market Trends</div>
+        <div id="market-trends"></div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-section-title">Selected This Round</div>
+        <div id="active-list"><span style="font-size:10px;color:var(--text-dim);">None</span></div>
+      </div>
+    </div>
+
+    <div id="center-panel"></div>
+
+    <div id="right-panel">
+      <div class="skill-tree-hdr">SKILL TREE</div>
+      <div class="skill-pts-display" id="skill-pts">0 PTS AVAILABLE</div>
+      <div id="skill-tree"></div>
+    </div>
+  </div>
+
+  <footer id="game-footer">
+    <div id="event-log">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--text-dim);margin-bottom:4px;flex-shrink:0;">EVENT LOG</div>
+    </div>
+    <div id="rival-board">
+      <div class="rival-board-title">LEADERBOARD</div>
+      <div id="rival-rows"></div>
+    </div>
+  </footer>
+</div>
+
+<!-- ── GAME OVER ── -->
+<div id="screen-gameover">
+  <div class="scanlines"></div>
+  <div class="go-title" id="go-title">—</div>
+  <div class="go-sub" id="go-sub">—</div>
+  <div class="go-stats" id="go-stats"></div>
+  <div class="go-legacy" id="go-legacy"></div>
+  <button class="btn-restart" onclick="resetToTitle()">PLAY AGAIN</button>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   STARDOM — MONTE CARLO MUSIC INDUSTRY SIMULATOR
+   Simulation grounded in Metropolis & Ulam (1949)
+   ═══════════════════════════════════════════════════════════════ */
+
+const GENRES = ['Pop','Hip-Hop','Alt','EDM','R&B','Country','Indie','Metal'];
+const ARTIST_NAMES_POOL = [
+  'THE PHANTOM BEAT','CASH CIPHER','MIRA SOL','BLEACH DISCO','VOIDWAVE',
+  'NOVA FLUX','GHOST SIGNAL','NEON SPIT','CORAL CRIME','STATIC ANGEL',
+  'DEEP FAKE','CHROME TIGER','VAPOR SAINT','TOXIC PEARL','REAL TALK',
+  'GLASS KNIFE','CIRCUIT ROUGE','BRAND NEW DAY','THE MIRAGE','ACID SAINT'
+];
+
+const ACTION_DEFS = [
+  {id:'write_song',   name:'Write & Record',      icon:'🎵',
+   desc:'Lay down a new track. Skills shape quality. Simulation needs a song.',
+   ec:1, mc:500,  mor:0,   accent:'var(--green)',  accentClass:'accent-green',  type:'artisan', requires:null},
+  {id:'market_blitz', name:'Marketing Blitz',     icon:'📢',
+   desc:'Saturate social feeds. Susceptible listeners follow the manufactured buzz.',
+   ec:1, mc:2000, mor:5,   accent:'var(--cyan)',   accentClass:'',              type:'manipulator', requires:null},
+  {id:'buy_collab',   name:'Buy a Feature',        icon:'🤝',
+   desc:'Pay a bigger name to appear on your track. Borrowed credibility — instant.',
+   ec:2, mc:4000, mor:10,  accent:'var(--cyan)',   accentClass:'',              type:'manipulator', requires:null},
+  {id:'fake_followers',name:'Bot Army',            icon:'🤖',
+   desc:'Flood your profiles with fake engagement. Fence-sitters follow the crowd.',
+   ec:1, mc:600,  mor:20,  accent:'var(--pink)',   accentClass:'accent-pink',   type:'hustler', requires:null},
+  {id:'payola',       name:'Payola',               icon:'💰',
+   desc:'Pay radio stations under the table. Guaranteed spins — purists will notice.',
+   ec:1, mc:2500, mor:25,  accent:'var(--pink)',   accentClass:'accent-pink',   type:'hustler', requires:null},
+  {id:'viral_stunt',  name:'Viral Controversy',    icon:'💥',
+   desc:'Stage a bizarre spectacle or scandal. Massive variance — may backfire badly.',
+   ec:1, mc:200,  mor:30,  accent:'var(--orange)', accentClass:'accent-orange', type:'hustler', requires:null},
+  {id:'tour',         name:'Live Tour',             icon:'🎤',
+   desc:'Play real shows. Genuine fans + income. Requires some fame to draw a crowd.',
+   ec:2, mc:-3500,mor:-10, accent:'var(--green)',  accentClass:'accent-green',  type:'artisan', requires:g=>g.fame>=5},
+  {id:'day_job',      name:'Side Hustle',           icon:'💼',
+   desc:'Honest work. No fame gain, but you will be funded for next round.',
+   ec:1, mc:-1800,mor:-8,  accent:'var(--text-dim)',accentClass:'',             type:'artisan', requires:null},
+  {id:'mirror_style', name:'Copy the Sound',        icon:'🪞',
+   desc:'Clone the #1 artist\'s aesthetic. Their fans might follow. Taste-makers won\'t.',
+   ec:1, mc:300,  mor:15,  accent:'var(--orange)', accentClass:'accent-orange', type:'manipulator', requires:null},
+  {id:'fake_history', name:'Fabricate Your Story',  icon:'📰',
+   desc:'Plant fake press clippings, chart placements, and industry cosigns.',
+   ec:1, mc:400,  mor:30,  accent:'var(--pink)',   accentClass:'accent-pink',   type:'hustler', requires:null},
+];
+
+const SKILLS = {
+  artisan:{
+    label:'ARTISAN',
+    nodes:[
+      {id:'raw_talent',   name:'Raw Talent',    desc:'Base song quality +20%. Your hooks land harder.',                 cost:1},
+      {id:'lyric_craft',  name:'Lyric Craft',   desc:'Deep listeners respond emotionally. +25% lyric weight.',          cost:1},
+      {id:'stage_pres',   name:'Stage Presence',desc:'Live tours give 2× fame delta. Crowds feel the energy.',          cost:2},
+      {id:'cult_follow',  name:'Cult Following',desc:'Loyal fans spread your music 3× faster. Snowball effect.',        cost:3},
+    ]
+  },
+  manipulator:{
+    label:'MANIPULATOR',
+    nodes:[
+      {id:'mkt_savvy',    name:'Market Timing', desc:'Marketing blitzes 30% more efficient. Know when to strike.',      cost:1},
+      {id:'visual_brand', name:'Visual Identity',desc:'Aesthetic play gets +15% credibility boost.',                    cost:1},
+      {id:'collab_net',   name:'Collab Network',desc:'Features cost 40% less and deliver more buzz.',                   cost:2},
+      {id:'press_mach',   name:'Press Machine', desc:'Critics give 40% higher reviews across the board.',               cost:3},
+    ]
+  },
+  hustler:{
+    label:'HUSTLER',
+    nodes:[
+      {id:'stream_farm',  name:'Stream Farm',   desc:'Fake streams 40% more convincing to the algo.',                   cost:1},
+      {id:'payola_pro',   name:'Payola Pro',    desc:'Payola reaches 60% more listeners per dollar spent.',             cost:1},
+      {id:'label_corrupt',name:'Label Corruption',desc:'Deep label connections. Bypass merit for guaranteed placement.',cost:2},
+      {id:'manufactured', name:'Manufactured',  desc:'Full fabrication pipeline. Fake awards, fake sales, peak effect.',cost:3},
+    ]
+  }
+};
+
+const RANDOM_EVENTS = [
+  {txt:'A music blogger with 2M followers stumbled on your track.',     fame:8,  money:0,     mor:0,   type:'good'},
+  {txt:'Streaming platform added you to an editorial playlist.',         fame:12, money:500,   mor:0,   type:'good'},
+  {txt:'Rival artist publicly called your music "derivative."',          fame:-4, money:0,     mor:5,   type:'bad'},
+  {txt:'Your single went mildly viral on a niche subreddit.',            fame:6,  money:200,   mor:0,   type:'good'},
+  {txt:'Label scout attended your last show. They were impressed.',      fame:5,  money:2000,  mor:0,   type:'good'},
+  {txt:'Former collaborator is talking to press about payment disputes.',fame:-6, money:-500,  mor:-10, type:'bad'},
+  {txt:'Your genre just got featured in a major cultural moment.',       fame:10, money:0,     mor:0,   type:'good'},
+  {txt:'An old embarrassing track resurfaced online.',                   fame:-3, money:0,     mor:-5,  type:'bad'},
+  {txt:'Local radio DJ became an unexpected champion of your sound.',    fame:7,  money:0,     mor:2,   type:'good'},
+  {txt:'Ticket prices for your show got scalped. Fans are furious.',     fame:-5, money:1000,  mor:-15, type:'bad'},
+  {txt:'A quiet cycle. Nothing notable happened in the market.',         fame:0,  money:0,     mor:0,   type:'neutral'},
+  {txt:'Your single got licensed for a TV commercial.',                  fame:9,  money:3000,  mor:0,   type:'good'},
+  {txt:'Algorithm buried your latest post. Low reach this cycle.',       fame:-3, money:0,     mor:0,   type:'bad'},
+  {txt:'Independent music zine gave you an unexpected 9/10.',            fame:7,  money:0,     mor:5,   type:'good'},
+];
+const SCANDAL_EVENTS = [
+  {txt:'Anonymous source leaks your payola receipts to music press. PR nightmare.',fame:-15,money:-2000,mor:-10,type:'bad'},
+  {txt:'Journalist exposed your bot campaign. Your "fans" are being audited.',      fame:-12,money:0,   mor:-5, type:'bad'},
+  {txt:'Fabricated chart history has inconsistencies. Music nerds are digging.',    fame:-8, money:0,   mor:-10,type:'bad'},
+  {txt:'Label contact you bribed had an internal shake-up. Investment evaporated.',fame:-5, money:-3000,mor:0,  type:'bad'},
+];
+
+/* ────── GAME STATE ────── */
+let G = {};
+
+function initState() {
+  const pIdx = 11 + Math.floor(Math.random()*9);
+  G = {
+    round:1, maxRounds:10,
+    fame:0, money:5000, morality:100,
+    energyMax:3, energy:3,
+    playerName: ARTIST_NAMES_POOL[pIdx],
+    playerGenre: GENRES[Math.floor(Math.random()*GENRES.length)],
+    currentSong: null,
+    skills:{ artisan:[false,false,false,false], manipulator:[false,false,false,false], hustler:[false,false,false,false] },
+    skillPoints:1,
+    selectedActions:[],
+    rivals: buildRivals(),
+    listeners: buildListeners(800),
+    marketTrends: buildTrends(),
+    phase:'planning',
+    lastSim:null,
+    eventLog:[],
+  };
+}
+
+function buildRivals() {
+  const strats=['artisan','manipulator','hustler','manipulator','hustler'];
+  const genreIdx=[1,0,3,2,4];
+  return strats.map((s,i)=>({
+    name: ARTIST_NAMES_POOL[i],
+    genre: GENRES[genreIdx[i]],
+    strategy:s,
+    fame: 5+Math.floor(Math.random()*16),
+  }));
+}
+
+function buildListeners(n) {
+  return Array.from({length:n},(_,id)=>{
+    const gt={};
+    GENRES.forEach(g=>{gt[g]=Math.random();});
+    const sum=Object.values(gt).reduce((a,b)=>a+b,0);
+    GENRES.forEach(g=>{gt[g]=gt[g]/sum*GENRES.length;});
+    return {id, genreTastes:gt, susceptibility:Math.random(), loyalty:Math.random(), simScore:0};
+  });
+}
+
+function buildTrends() {
+  const t={};
+  GENRES.forEach(g=>{t[g]=(Math.random()-.4)*2;});
+  return t;
+}
+
+/* ────── MONTE CARLO SIMULATION ────── */
+function runMonteCarlo(actions, song) {
+  const ls = G.listeners;
+  const sk = (b,i)=>G.skills[b][i];
+  const topRival = [...G.rivals].sort((a,b)=>b.fame-a.fame)[0];
+  const res={love:0,like:0,meh:0,dislike:0,hate:0,total:ls.length};
+  let totalScore=0;
+
+  for(let i=0;i<ls.length;i++){
+    const l=ls[i];
+    let s=0;
+
+    // ── BASE ──
+    const gMatch=(l.genreTastes[song.genre]||.5)/GENRES.length;
+    let q=song.quality;
+    if(sk('artisan',0)) q+=.2;
+    s += gMatch*.35 + Math.min(1,q)*.3;
+    s += song.catchiness*(.15+l.susceptibility*.1);
+    let ld=song.lyricsDepth;
+    if(sk('artisan',1)) ld+=.25;
+    s += Math.min(1,ld)*(1-l.susceptibility)*.14;
+    s += (G.marketTrends[song.genre]||0)*.05;
+
+    // ── TACTICS ──
+    if(actions.includes('market_blitz')){
+      let b=l.susceptibility*.35;
+      if(sk('manipulator',0)) b*=1.3;
+      s+=b;
+    }
+    if(actions.includes('buy_collab')){
+      let b=.28; if(sk('manipulator',2)) b*=1.4;
+      s+=b;
+      if(l.susceptibility<.25) s-=.08; // discerning sees through it
+    }
+    if(actions.includes('fake_followers')){
+      if(s>.2){let b=l.susceptibility*.22; if(sk('hustler',0))b*=1.4; s+=b;}
+      if(l.susceptibility<.2) s-=.12;
+    }
+    if(actions.includes('payola')){
+      let b=.18; if(sk('hustler',1))b*=1.6;
+      s+=b;
+      if(l.susceptibility<.3) s-=.1;
+    }
+    if(actions.includes('viral_stunt')){
+      const luck=Math.random();
+      s+= luck>.5 ? luck*.5 : -(1-luck)*.4;
+    }
+    if(actions.includes('mirror_style')&&topRival){
+      const rm=(l.genreTastes[topRival.genre]||.5)/GENRES.length;
+      let b=rm*.3; if(sk('manipulator',1))b*=1.15;
+      s+=b;
+      if(l.susceptibility<.35&&rm>.8) s-=.2;
+    }
+    if(actions.includes('fake_history')){
+      s+=l.susceptibility*.3;
+      if(sk('hustler',3)) s+=.1;
+      if(l.susceptibility<.25&&Math.random()>.6) s-=.5;
+    }
+    if(sk('artisan',3)&&G.fame>30) s+=l.loyalty*.14;
+    if(sk('hustler',2)) s+=.1;
+    if(sk('manipulator',3)) s+=.08;
+
+    // ── MONTE CARLO NOISE (Box-Muller approximation) ──
+    const u1=Math.random()+.0001,u2=Math.random();
+    s += Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2)*.12;
+
+    s=Math.max(-1,Math.min(1,s));
+    ls[i].simScore=s;
+    totalScore+=s;
+
+    if(s>.55)      res.love++;
+    else if(s>.15) res.like++;
+    else if(s>-.15)res.meh++;
+    else if(s>-.55)res.dislike++;
+    else           res.hate++;
+  }
+
+  res.avgScore=totalScore/ls.length;
+
+  let fd=(res.love*3+res.like-res.hate*2-res.dislike*.8)/ls.length*22;
+  if(actions.includes('tour')){
+    if(sk('artisan',2)) fd*=2; else fd+=5;
+  }
+  if(sk('manipulator',3)) fd*=1.35;
+  res.fameDelta=Math.round(fd*10)/10;
+  return res;
+}
+
+/* ────── SONG GENERATION ────── */
+function generateSong() {
+  const sk=(b,i)=>G.skills[b][i];
+  let q=.3+Math.random()*.35, c=.2+Math.random()*.5, ld=.2+Math.random()*.4;
+  if(sk('artisan',0)) q+=.2;
+  if(sk('artisan',1)) ld+=.25;
+  const adjs=['DARK','ELECTRIC','CHROME','NEON','VOID','GHOST','STATIC','CRYSTAL','ACID','VAPOR','RAW','DEEP'];
+  const nns=['SIGNAL','WAVE','NIGHT','PULSE','ECHO','DREAM','CITY','RUSH','BURN','TIDE','HOWL','STATIC'];
+  const nm=adjs[Math.floor(Math.random()*adjs.length)]+' '+nns[Math.floor(Math.random()*nns.length)];
+  return {name:nm, genre:G.playerGenre, quality:Math.min(1,q), catchiness:Math.min(1,c), lyricsDepth:Math.min(1,ld)};
+}
+
+/* ────── RENDER FUNCTIONS ────── */
+function renderHeader() {
+  document.getElementById('hdr-round').textContent=`ROUND ${G.round}/${G.maxRounds}`;
+  document.getElementById('hdr-fame-num').textContent=Math.round(G.fame);
+  document.getElementById('fame-fill').style.width=Math.min(100,G.fame)+'%';
+  document.getElementById('hdr-money').textContent='$'+G.money.toLocaleString();
+  const mel=document.getElementById('hdr-morality');
+  mel.textContent=Math.round(G.morality);
+  mel.style.color=G.morality>60?'var(--green)':G.morality>30?'var(--gold)':'var(--pink)';
+  document.getElementById('hdr-phase').textContent=G.phase.toUpperCase();
+}
+
+function renderLeft() {
+  document.getElementById('p-name').textContent=G.playerName;
+  document.getElementById('p-genre').textContent=G.playerGenre.toUpperCase()+' ARTIST';
+  const warnEl=document.getElementById('p-morality-warn');
+  if(G.morality<40) warnEl.innerHTML=`<div class="morality-warn">⚠ LOW MORALITY — SCANDAL RISK</div>`;
+  else warnEl.innerHTML='';
+
+  const sp=document.getElementById('song-panel');
+  if(!G.currentSong){sp.innerHTML='<div style="font-size:10px;color:var(--text-dim);font-style:italic;">No track yet.</div>';}
+  else{
+    const s=G.currentSong;
+    const bar=(v,col)=>`<div class="mini-bar-wrap"><div class="mini-bar" style="width:${(v*100).toFixed(0)}%;background:${col};"></div></div>`;
+    sp.innerHTML=`
+      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px;">${s.name}</div>
+      <div class="stat-row"><span>Quality</span><span class="val">${(s.quality*100).toFixed(0)}%</span></div>${bar(s.quality,'var(--cyan)')}
+      <div class="stat-row"><span>Catchiness</span><span class="val">${(s.catchiness*100).toFixed(0)}%</span></div>${bar(s.catchiness,'var(--pink)')}
+      <div class="stat-row"><span>Lyric Depth</span><span class="val">${(s.lyricsDepth*100).toFixed(0)}%</span></div>${bar(s.lyricsDepth,'var(--purple)')}
+    `;
+  }
+
+  const te=document.getElementById('market-trends');
+  te.innerHTML=GENRES.slice(0,6).map(g=>{
+    const t=G.marketTrends[g]||0;
+    const cls=t>.3?'trend-up':t<-.3?'trend-down':'trend-flat';
+    const arr=t>.3?'↑':t<-.3?'↓':'→';
+    return `<div class="trend-row ${cls}"><span>${g.toUpperCase()}</span><span>${arr} ${Math.abs(t).toFixed(1)}</span></div>`;
+  }).join('');
+
+  const al=document.getElementById('active-list');
+  if(!G.selectedActions.length){al.innerHTML='<span style="font-size:10px;color:var(--text-dim);">None</span>';}
+  else{
+    al.innerHTML=G.selectedActions.map(id=>{
+      const a=ACTION_DEFS.find(x=>x.id===id);
+      return `<div style="font-size:10px;padding:2px 0;color:${a.accent};">${a.icon} ${a.name}</div>`;
+    }).join('');
+  }
+}
+
+function renderRivals() {
+  const all=[...G.rivals,{name:G.playerName,genre:G.playerGenre,fame:G.fame,isPlayer:true}]
+    .sort((a,b)=>b.fame-a.fame);
+  document.getElementById('rival-rows').innerHTML=all.map((a,i)=>`
+    <div class="rival-row ${a.isPlayer?'is-player':''}">
+      <span class="rival-rank">${i+1}</span>
+      <span class="rival-name">${a.name}${a.isPlayer?' ★':''}</span>
+      <span class="rival-fame-val">${Math.round(a.fame)}</span>
+      <div class="rival-fame-bar"><div class="rival-fame-fill" style="width:${Math.min(100,a.fame)}%"></div></div>
+    </div>`).join('');
+}
+
+function renderSkillTree() {
+  document.getElementById('skill-pts').textContent=`${G.skillPoints} PT${G.skillPoints!==1?'S':''} AVAILABLE`;
+  const ct=document.getElementById('skill-tree');
+  ct.innerHTML='';
+  ['artisan','manipulator','hustler'].forEach(branch=>{
+    const def=SKILLS[branch];
+    const el=document.createElement('div');
+    el.className=`skill-branch ${branch}`;
+    el.innerHTML=`<div class="skill-branch-title">${def.label}</div>`;
+    def.nodes.forEach((node,idx)=>{
+      const owned=G.skills[branch][idx];
+      const prevOk=idx===0||G.skills[branch][idx-1];
+      const canAfford=G.skillPoints>=node.cost;
+      const available=!owned&&prevOk&&canAfford;
+      const locked=!owned&&!prevOk;
+      const nd=document.createElement('div');
+      nd.className=`skill-node ${owned?'owned':''} ${locked?'locked':''} ${available?'available':''}`;
+      nd.innerHTML=`
+        <div class="skill-node-name">${owned?'✓ ':''}${node.name}</div>
+        <div class="skill-node-desc">${node.desc}</div>
+        ${!owned?`<div class="skill-node-cost">COST: ${node.cost} PT${node.cost>1?'S':''}</div>`:''}
+      `;
+      if(available) nd.addEventListener('click',()=>buySkill(branch,idx,node));
+      el.appendChild(nd);
+    });
+    ct.appendChild(el);
+  });
+}
+
+/* ────── PLANNING PHASE ────── */
+function renderPlanning() {
+  G.phase='planning';
+  renderHeader();
+  const usedEnergy=G.selectedActions.reduce((s,id)=>{
+    const a=ACTION_DEFS.find(x=>x.id===id); return s+(a?a.ec:0);
+  },0);
+  const pips=Array.from({length:G.energyMax},(_,i)=>
+    `<div class="energy-pip ${i<usedEnergy?'filled':''}"></div>`).join('');
+
+  const available=ACTION_DEFS.filter(a=>{
+    if(a.requires&&!a.requires(G)) return false;
+    if(a.mc>0&&G.money<a.mc) return false;
+    return true;
+  });
+  const unavailable=ACTION_DEFS.filter(a=>{
+    if(a.requires&&!a.requires(G)) return true;
+    if(a.mc>0&&G.money<a.mc) return true;
+    return false;
+  });
+
+  const cardHtml=(a,dis)=>{
+    const moneyTag=a.mc===0?'':(a.mc>0
+      ?`<span class="act-cost ac-money-spend">-$${a.mc.toLocaleString()}</span>`
+      :`<span class="act-cost ac-money-earn">+$${Math.abs(a.mc).toLocaleString()}</span>`);
+    const morTag=a.mor===0?'':(a.mor>0
+      ?`<span class="act-cost ac-moral-bad">-${a.mor} soul</span>`
+      :`<span class="act-cost ac-moral-good">+${Math.abs(a.mor)} soul</span>`);
+    return `
+      <div class="action-card ${dis?'disabled':''} ${G.selectedActions.includes(a.id)?'selected '+a.accentClass:''}"
+           data-id="${a.id}" style="--card-accent:${a.accent};">
+        <div class="action-name">${a.icon} ${a.name}</div>
+        <div class="action-desc">${a.desc}</div>
+        <div class="action-costs">
+          <span class="act-cost ac-energy">⚡${a.ec}</span>
+          ${moneyTag}${morTag}
+        </div>
+      </div>`;
+  };
+
+  document.getElementById('center-panel').innerHTML=`
+    <div class="phase-title">ROUND ${G.round} — PLANNING</div>
+    <div class="phase-subtitle">CHOOSE YOUR MOVES · ${G.energyMax} ENERGY AVAILABLE · CONFIRM TO SIMULATE</div>
+    <div class="energy-display">${pips}<span class="energy-label">${usedEnergy}/${G.energyMax} USED</span></div>
+    <div class="actions-grid" id="actions-grid">${available.map(a=>cardHtml(a,false)).join('')}</div>
+    ${unavailable.length?`<div class="locked-section-label">LOCKED / INSUFFICIENT FUNDS</div>
+    <div class="actions-grid">${unavailable.map(a=>cardHtml(a,true)).join('')}</div>`:''}
+    <button class="confirm-btn" id="confirm-btn" onclick="confirmActions()" ${G.selectedActions.length===0?'disabled':''}>
+      RUN THE SIMULATION →
+    </button>
+  `;
+
+  document.querySelectorAll('.action-card:not(.disabled)').forEach(card=>{
+    card.addEventListener('click',()=>toggleAction(card.dataset.id));
+  });
+}
+
+function toggleAction(id) {
+  const a=ACTION_DEFS.find(x=>x.id===id);
+  if(!a) return;
+  if(G.selectedActions.includes(id)){
+    G.selectedActions=G.selectedActions.filter(x=>x!==id);
+  } else {
+    const used=G.selectedActions.reduce((s,sid)=>{const ax=ACTION_DEFS.find(x=>x.id===sid);return s+(ax?ax.ec:0);},0);
+    if(used+a.ec>G.energyMax){showToast('Not enough energy!','var(--pink)');return;}
+    G.selectedActions.push(id);
+  }
+  renderPlanning();
+  renderLeft();
+}
+
+function confirmActions() {
+  if(!G.selectedActions.length) return;
+  G.phase='simulating';
+  renderHeader();
+  doSimulationPhase();
+}
+
+/* ────── SIMULATION PHASE ────── */
+function doSimulationPhase() {
+  if(G.selectedActions.includes('write_song')) G.currentSong=generateSong();
+  if(!G.currentSong) G.currentSong=generateSong();
+
+  document.getElementById('center-panel').innerHTML=`
+    <div class="sim-wrapper">
+      <div class="sim-title">MONTE CARLO SIMULATION</div>
+      <div class="sim-progress-lbl" id="sim-lbl">SAMPLING 800 LISTENERS · 0% COMPLETE</div>
+      <canvas id="sim-canvas" width="400" height="200"></canvas>
+      <div class="sim-stats" id="sim-stats" style="opacity:0;transition:opacity .5s;">
+        <div class="sim-stat"><div class="sim-stat-val" style="color:var(--pink);" id="ss-love">0</div><div class="sim-stat-label">LOVE</div></div>
+        <div class="sim-stat"><div class="sim-stat-val" style="color:var(--cyan);" id="ss-like">0</div><div class="sim-stat-label">LIKE</div></div>
+        <div class="sim-stat"><div class="sim-stat-val" style="color:var(--text-dim);" id="ss-meh">0</div><div class="sim-stat-label">MEH</div></div>
+        <div class="sim-stat"><div class="sim-stat-val" style="color:var(--orange);" id="ss-dis">0</div><div class="sim-stat-label">DISLIKE</div></div>
+        <div class="sim-stat"><div class="sim-stat-val" style="color:#2a2a3a;" id="ss-hate">0</div><div class="sim-stat-label">HATE</div></div>
+      </div>
+    </div>
+  `;
+
+  const sim=runMonteCarlo(G.selectedActions,G.currentSong);
+  G.lastSim=sim;
+  animateSim(sim,()=>setTimeout(showResults,400));
+}
+
+function animateSim(res,onDone) {
+  const canvas=document.getElementById('sim-canvas');
+  if(!canvas){onDone();return;}
+  const ctx=canvas.getContext('2d');
+  const W=40,H=20,cell=10,r=3.5;
+
+  ctx.fillStyle='#06060a';
+  ctx.fillRect(0,0,400,200);
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    ctx.beginPath();ctx.arc(x*cell+cell/2,y*cell+cell/2,r,0,Math.PI*2);
+    ctx.fillStyle='#0c0c16';ctx.fill();
+  }
+
+  const getCol=s=>{
+    if(s>.55) return '#ff2d55';
+    if(s>.15) return '#00d4ff';
+    if(s>-.15)return '#2a2a45';
+    if(s>-.55)return '#ff9500';
+    return '#0d0d18';
+  };
+
+  const ls=G.listeners;
+  const idx=Array.from({length:800},(_,i)=>i);
+  for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]];}
+
+  let revealed=0;const batch=10;
+  const counts={love:0,like:0,meh:0,dislike:0,hate:0};
+  const lbl=document.getElementById('sim-lbl');
+  const statsEl=document.getElementById('sim-stats');
+
+  function frame(){
+    for(let b=0;b<batch&&revealed<800;b++){
+      const li=idx[revealed];
+      const sc=ls[li].simScore;
+      const x=li%W,y=Math.floor(li/W);
+      ctx.beginPath();ctx.arc(x*cell+cell/2,y*cell+cell/2,r,0,Math.PI*2);
+      ctx.fillStyle=getCol(sc);ctx.fill();
+      if(sc>.55)counts.love++;
+      else if(sc>.15)counts.like++;
+      else if(sc>-.15)counts.meh++;
+      else if(sc>-.55)counts.dislike++;
+      else counts.hate++;
+      revealed++;
+    }
+    const pct=Math.round(revealed/800*100);
+    if(lbl) lbl.textContent=`SAMPLING 800 LISTENERS · ${pct}% COMPLETE`;
+    if(revealed%40===0||revealed===800){
+      const update=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+      update('ss-love',counts.love);update('ss-like',counts.like);
+      update('ss-meh',counts.meh);update('ss-dis',counts.dislike);update('ss-hate',counts.hate);
+    }
+    if(revealed<800) requestAnimationFrame(frame);
+    else{if(statsEl)statsEl.style.opacity='1';setTimeout(onDone,500);}
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ────── RESULTS PHASE ────── */
+function showResults() {
+  const r=G.lastSim;
+
+  // Apply costs
+  G.selectedActions.forEach(id=>{
+    const a=ACTION_DEFS.find(x=>x.id===id);
+    if(!a)return;
+    G.money-=a.mc;
+    G.morality=Math.max(0,Math.min(100,G.morality-a.mor));
+  });
+
+  const fameBefore=G.fame;
+  G.fame=Math.max(0,Math.min(100,G.fame+r.fameDelta));
+
+  // Random event
+  let ev=null;
+  if(G.morality<40&&Math.random()<.35){
+    ev=SCANDAL_EVENTS[Math.floor(Math.random()*SCANDAL_EVENTS.length)];
+  } else if(Math.random()<.65){
+    ev=RANDOM_EVENTS[Math.floor(Math.random()*RANDOM_EVENTS.length)];
+  }
+  if(ev){
+    G.fame=Math.max(0,Math.min(100,G.fame+ev.fame));
+    G.money+=ev.money;
+    G.morality=Math.max(0,Math.min(100,G.morality+ev.mor));
+  }
+  G.lastRoundEvent=ev;
+
+  // Advance rivals
+  G.rivals.forEach(rv=>{
+    const base=rv.strategy==='artisan'?4+Math.random()*5:rv.strategy==='manipulator'?5+Math.random()*10:6+Math.random()*14;
+    if(rv.strategy==='hustler'&&Math.random()<.14) rv.fame=Math.max(0,rv.fame-base*.7);
+    else rv.fame=Math.min(100,rv.fame+base);
+  });
+
+  // Skill point each round
+  G.skillPoints++;
+
+  G.phase='results';
+  renderHeader();
+  renderRivals();
+
+  const actualDelta=G.fame-fameBefore;
+  const pct=(v,t)=>(v/t*100).toFixed(1);
+  const headline=buildHeadline(r,G.selectedActions,actualDelta);
+  addEvent(headline,actualDelta>0?'good':actualDelta<-4?'bad':'neutral');
+  if(ev) addEvent(ev.txt,ev.type);
+
+  document.getElementById('center-panel').innerHTML=`
+    <div class="phase-title">ROUND ${G.round} — RESULTS</div>
+    <div class="phase-subtitle">THE MARKET HAS SPOKEN · 800 LISTENERS SAMPLED VIA MONTE CARLO</div>
+
+    ${ev?`<div class="rand-event">
+      <div class="rand-event-hdr">// BREAKING EVENT //</div>
+      <div class="rand-event-txt">${ev.txt}</div>
+      <div class="rand-event-mods">
+        ${ev.fame!==0?`<span style="color:${ev.fame>0?'var(--green)':'var(--pink)'};">FAME ${ev.fame>0?'+':''}${ev.fame}</span>`:''}
+        ${ev.money!==0?`<span style="color:${ev.money>0?'var(--green)':'var(--pink)'};">CASH ${ev.money>0?'+':''}\$${Math.abs(ev.money).toLocaleString()}</span>`:''}
+      </div>
+    </div>`:''}
+
+    <div class="results-grid">
+      <div class="result-card">
+        <div class="result-card-title">Fame Change</div>
+        <div class="result-delta ${actualDelta>=0?'pos':'neg'}">${actualDelta>0?'+':''}${actualDelta.toFixed(1)}</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);margin-top:3px;">Now at ${Math.round(G.fame)}/100</div>
+      </div>
+      <div class="result-card">
+        <div class="result-card-title">Audience Split (800 listeners)</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;display:flex;justify-content:space-between;margin-top:4px;">
+          <span style="color:var(--pink);">❤ ${pct(r.love,r.total)}%</span>
+          <span style="color:var(--cyan);">↑ ${pct(r.like,r.total)}%</span>
+          <span style="color:var(--text-dim);">— ${pct(r.meh,r.total)}%</span>
+          <span style="color:var(--orange);">↓ ${pct(r.dislike,r.total)}%</span>
+          <span style="color:#444;">✗ ${pct(r.hate,r.total)}%</span>
+        </div>
+        <div class="aud-bar" style="margin-top:7px;">
+          <div style="width:${pct(r.love,r.total)}%;background:var(--pink);"></div>
+          <div style="width:${pct(r.like,r.total)}%;background:var(--cyan);"></div>
+          <div style="width:${pct(r.meh,r.total)}%;background:#2a2a45;"></div>
+          <div style="width:${pct(r.dislike,r.total)}%;background:var(--orange);"></div>
+          <div style="width:${pct(r.hate,r.total)}%;background:#14141e;"></div>
+        </div>
+      </div>
+      <div class="result-card" style="grid-column:1/-1;">
+        <div class="result-card-title">Press Coverage</div>
+        <div class="result-news">"${headline}"</div>
+      </div>
+    </div>
+    <button class="next-btn" onclick="nextRound()">
+      ${G.round>=G.maxRounds||G.fame>=100?'SEE FINAL VERDICT →':'NEXT ROUND →'}
+    </button>
+  `;
+
+  renderLeft();
+  renderSkillTree();
+}
+
+function buildHeadline(r,actions,fameDelta) {
+  const pubs=['Pitchfork','NME','Rolling Stone','The FADER','Stereogum','Noisey','Consequence of Sound'];
+  const pub=pubs[Math.floor(Math.random()*pubs.length)];
+  const lovePct=r.love/r.total;
+  const hatePct=r.hate/r.total;
+  if(lovePct>.45) return `${pub}: "${G.playerName}'s latest is a genuine gut-punch. The kind of track that refuses to let go of you."`;
+  if(lovePct>.32) return `${pub}: "There's something working here — ${G.playerName} is zeroing in on a formula that genuinely connects."`;
+  if(fameDelta>14) return `${pub}: "${G.playerName} appears to be everywhere at once. Love it or loathe it, you've heard the name."`;
+  if(actions.includes('payola')&&Math.random()>.5) return `Music Biz Weekly: "Curious how ${G.playerName} managed such market saturation with no obvious hit. Industry sources cite 'unusual promotional spend.'"`;
+  if(actions.includes('fake_history')) return `Music Gossip Network: "Sources close to ${G.playerName}'s camp are raising questions about the veracity of their claimed accolades."`;
+  if(actions.includes('viral_stunt')) return `${pub}: "${G.playerName}'s stunt got eyes on them. Whether that converts to streams is another question entirely."`;
+  if(hatePct>.28) return `${pub}: "Whatever ${G.playerName} is attempting, it's not landing. This feels calculated in all the wrong ways."`;
+  return `${pub}: "${G.playerName} exists. The new release confirms this. We will report more as the story develops."`;
+}
+
+function nextRound() {
+  if(G.fame>=100){endGame(true);return;}
+  if(G.round>=G.maxRounds){endGame(false);return;}
+  G.round++;
+  G.energy=G.energyMax;
+  G.selectedActions=[];
+  // Shift market trends
+  GENRES.forEach(g=>{
+    G.marketTrends[g]+=(Math.random()-.5)*.4;
+    G.marketTrends[g]=Math.max(-1,Math.min(1,G.marketTrends[g]));
+  });
+  renderLeft();
+  renderSkillTree();
+  renderRivals();
+  renderPlanning();
+}
+
+/* ────── SKILL PURCHASING ────── */
+function buySkill(branch,idx,node) {
+  if(G.skillPoints<node.cost) return;
+  if(idx>0&&!G.skills[branch][idx-1]) return;
+  if(G.skills[branch][idx]) return;
+  G.skills[branch][idx]=true;
+  G.skillPoints-=node.cost;
+  addEvent(`Skill unlocked: ${node.name}`,'info');
+  showToast(`Skill unlocked: ${node.name}`,'var(--gold)');
+  renderSkillTree();
+  renderHeader();
+}
+
+/* ────── END GAME ────── */
+function endGame(won) {
+  document.getElementById('screen-game').style.display='none';
+  const gs=document.getElementById('screen-gameover');
+  gs.style.display='flex';
+  const legacyScore=Math.round(G.fame*.6+G.morality*.4);
+  const hustlerCount=G.skills.hustler.filter(Boolean).length;
+  const artisanCount=G.skills.artisan.filter(Boolean).length;
+
+  document.getElementById('go-title').textContent=won?'STARDOM':'FELL SHORT';
+  document.getElementById('go-title').className=`go-title ${won?'win':'lose'}`;
+  document.getElementById('go-sub').textContent=won
+    ?'YOU REACHED THE TOP OF THE INDUSTRY'
+    :`ROUND ${G.maxRounds} COMPLETE · FAME: ${Math.round(G.fame)}/100`;
+
+  document.getElementById('go-stats').innerHTML=`
+    <div class="go-stat"><div class="go-stat-val" style="color:var(--gold);">${Math.round(G.fame)}</div><div class="go-stat-label">Final Fame</div></div>
+    <div class="go-stat"><div class="go-stat-val" style="color:${G.morality>60?'var(--green)':G.morality>30?'var(--gold)':'var(--pink)'};">${Math.round(G.morality)}</div><div class="go-stat-label">Morality</div></div>
+    <div class="go-stat"><div class="go-stat-val">$${G.money.toLocaleString()}</div><div class="go-stat-label">Cash Left</div></div>
+    <div class="go-stat"><div class="go-stat-val" style="color:var(--cyan);">${legacyScore}</div><div class="go-stat-label">Legacy Score</div></div>
+  `;
+
+  let legacy='';
+  if(won&&G.morality>70)       legacy=`${G.playerName} reached the top the hard way — through genuine craft. Their legacy will endure. They are spoken of in the same breath as the greats.`;
+  else if(won&&G.morality<35)  legacy=`${G.playerName} made it. But the industry knows how. The story won't stay buried forever. Enjoy the moment — it may not last.`;
+  else if(won)                  legacy=`${G.playerName} played the game and won it. A calculated mix of talent and savvy. History will decide what kind of artist they really were.`;
+  else if(G.fame>65)            legacy=`${G.playerName} came tantalizingly close. They left a mark on the scene even if the top slot was elusive. Not everyone who matters is famous.`;
+  else if(G.fame>35)            legacy=`${G.playerName} built a real following. Not mainstream. Not forgotten. The underground remembers.`;
+  else                          legacy=`${G.playerName} remained obscure. Perhaps the machine didn't care, or perhaps it simply wasn't time. The industry is indifferent to the unprepared.`;
+  document.getElementById('go-legacy').textContent=legacy;
+}
+
+/* ────── UTILITY ────── */
+function addEvent(txt,type='neutral'){
+  const log=document.getElementById('event-log');
+  if(!log)return;
+  const item=document.createElement('div');
+  item.className='event-item';
+  item.innerHTML=`<span class="ev-tag ${type}">${type.toUpperCase()}</span>${txt}`;
+  const ref=log.querySelector('div[style]');
+  if(ref) log.insertBefore(item,ref.nextSibling); else log.prepend(item);
+}
+
+function showToast(msg,color='var(--text)'){
+  const t=document.createElement('div');
+  t.className='toast';t.style.borderColor=color;t.style.color=color;t.textContent=msg;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),3200);
+}
+
+function resetToTitle(){
+  document.getElementById('screen-gameover').style.display='none';
+  document.getElementById('screen-title').style.display='flex';
+}
+
+/* ────── TITLE SCREEN SETUP ────── */
+(function setupTitle(){
+  const eq=document.getElementById('title-eq');
+  for(let i=0;i<90;i++){
+    const b=document.createElement('div');
+    b.className='eq-bar';
+    b.style.cssText=`--h-min:${4+Math.random()*18}px;--h-max:${18+Math.random()*75}px;`
+      +`animation-delay:${(Math.random()*.5).toFixed(3)}s;`
+      +`animation-duration:${(.18+Math.random()*.38).toFixed(3)}s;`
+      +`background:hsl(${175+i*2},75%,55%);`;
+    eq.appendChild(b);
+  }
+})();
+
+/* ────── GAME START ────── */
+function startGame(){
+  document.getElementById('screen-title').style.display='none';
+  const gs=document.getElementById('screen-game');
+  gs.style.display='flex';
+  initState();
+  renderHeader();
+  renderLeft();
+  renderSkillTree();
+  renderRivals();
+  renderPlanning();
+  addEvent(`${G.playerName} enters the industry. The simulation begins.`,'info');
+}
+</script>
+</body>
+</html>
